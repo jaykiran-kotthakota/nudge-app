@@ -9,6 +9,7 @@ import { v7 as uuidv7 } from 'uuid';
  *   tz: string, tzMode: 'floating'|'fixed',
  *   recurrence: Recurrence, priority: Priority, nag: boolean,
  *   status: 'open'|'done', snoozedUntil?: string, // UTC ISO
+ *   doneThrough?: string,             // recurring: occurrences up to this instant are complete
  *   completions: string[],            // UTC ISO of each completion (habits/streaks)
  *   createdAt: string, updatedAt: string,
  * }} Reminder

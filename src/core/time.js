@@ -42,6 +42,8 @@ function* occurrences(base, rec, fromNaive) {
  */
 export function nextOccurrence(r, after, deviceZone) {
   if (r.status === 'done' || !r.dueLocal) return null;
+  // Recurring occurrences at or before doneThrough were already completed.
+  if (r.doneThrough && new Date(r.doneThrough) > after) after = new Date(r.doneThrough);
   if (r.snoozedUntil && new Date(r.snoozedUntil) > after) return new Date(r.snoozedUntil);
   const zone = r.tzMode === 'fixed' ? r.tz : deviceZone;
   if (!r.recurrence) return resolveLocal(r.dueLocal, zone);
