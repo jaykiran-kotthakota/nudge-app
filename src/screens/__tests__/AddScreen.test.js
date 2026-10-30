@@ -30,3 +30,43 @@ test('save disabled for empty text', async () => {
   await fireEvent.press(getByText('Save'));
   expect(mockSave).not.toHaveBeenCalled();
 });
+
+test('When chips include every week and every month', async () => {
+  const { getByText } = await render(<AddScreen navigation={nav} route={{ params: {} }} />);
+  expect(getByText('every week')).toBeTruthy();
+  expect(getByText('every month')).toBeTruthy();
+});
+
+test('custom repeat: pick Mon + Thu', async () => {
+  mockSave.mockClear();
+  const { getByPlaceholderText, getByText, getByLabelText } = await render(<AddScreen navigation={nav} route={{ params: {} }} />);
+  await fireEvent.changeText(getByPlaceholderText('Call mom tomorrow 7pm'), 'gym 7am');
+  await fireEvent.press(getByText('Custom repeat'));
+  await fireEvent.press(getByLabelText('Mon'));
+  await fireEvent.press(getByLabelText('Thu'));
+  expect(getByText('Every Mon, Thu')).toBeTruthy();
+  await fireEvent.press(getByText('Save'));
+  // Fri 30 Oct → first Mon/Thu at 07:00 is Mon 2 Nov
+  expect(mockSave).toHaveBeenCalledWith(expect.objectContaining({ title: 'gym', recurrence: { freq: 'weekly', interval: 1, byWeekday: [1, 4] }, dueLocal: '2026-11-02T07:00' }));
+});
+
+test('custom repeat: 2 days on, 1 off', async () => {
+  mockSave.mockClear();
+  const { getByPlaceholderText, getByText } = await render(<AddScreen navigation={nav} route={{ params: {} }} />);
+  await fireEvent.changeText(getByPlaceholderText('Call mom tomorrow 7pm'), 'workout');
+  await fireEvent.press(getByText('Custom repeat'));
+  await fireEvent.press(getByText('On / off'));
+  expect(getByText('2 days on, 1 off')).toBeTruthy();
+  await fireEvent.press(getByText('Save'));
+  expect(mockSave).toHaveBeenCalledWith(expect.objectContaining({ recurrence: { freq: 'cycle', interval: 1, on: 2, off: 1 } }));
+});
+
+test('custom repeat: every N days stepper', async () => {
+  mockSave.mockClear();
+  const { getByPlaceholderText, getByText, getByLabelText } = await render(<AddScreen navigation={nav} route={{ params: {} }} />);
+  await fireEvent.changeText(getByPlaceholderText('Call mom tomorrow 7pm'), 'water cactus');
+  await fireEvent.press(getByText('Custom repeat'));
+  await fireEvent.press(getByText('Every N days'));
+  await fireEvent.press(getByLabelText('Increase days'));
+  expect(getByText('Every 3 days')).toBeTruthy();
+});

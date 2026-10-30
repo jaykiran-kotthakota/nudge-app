@@ -2,7 +2,7 @@ import * as chrono from 'chrono-node';
 import { localString } from './time';
 
 const DAYS = { sun: 0, mon: 1, tue: 2, wed: 3, thu: 4, fri: 5, sat: 6 };
-const DAY_WORD = '(?:sun|mon|tue|wed|thu|fri|sat)[a-z]*';
+const DAY_WORD = '(?:sun|mon(?!th)|tue|wed|thu|fri|sat)[a-z]*';
 const WEEKDAYS_RE = new RegExp(`\\bevery\\s+(${DAY_WORD}(?:(?:\\s*,\\s*|\\s+and\\s+|\\s+)${DAY_WORD})*)`, 'i');
 const DEFAULT_TIME = '09:00';
 
@@ -16,6 +16,18 @@ function extractRecurrence(text) {
     const byWeekday = [...new Set(weekly[1].match(new RegExp(DAY_WORD, 'gi')).map((w) => DAYS[w.slice(0, 3).toLowerCase()]))].sort();
     return { recurrence: { freq: 'weekly', interval: 1, byWeekday }, text: text.replace(weekly[0], ' ') };
   }
+  const cycle = text.match(/\b(\d+)\s+days?\s+on[,\s]+(\d+)\s+days?\s+off\b/i);
+  if (cycle) {
+    return { recurrence: { freq: 'cycle', interval: 1, on: Number(cycle[1]), off: Number(cycle[2]) }, text: text.replace(cycle[0], ' ') };
+  }
+  if (/\bevery\s+other\s+day\b/i.test(text)) {
+    return { recurrence: { freq: 'daily', interval: 2 }, text: text.replace(/\bevery\s+other\s+day\b/i, ' ') };
+  }
+  const every = text.match(/\bevery\s+(\d+)\s+(day|week|month)s?\b/i);
+  if (every) {
+    const freq = { day: 'daily', week: 'weekly', month: 'monthly' }[every[2].toLowerCase()];
+    return { recurrence: { freq, interval: Number(every[1]) }, text: text.replace(every[0], ' ') };
+  }
   const simple = [
     [/\b(every\s+day|daily)\b/i, 'daily'],
     [/\b(every\s+week|weekly)\b/i, 'weekly'],
@@ -25,6 +37,25 @@ function extractRecurrence(text) {
     if (re.test(text)) return { recurrence: { freq, interval: 1 }, text: text.replace(re, ' ') };
   }
   return { recurrence: null, text };
+}
+
+/** First wall-clock time a new recurring reminder should start at: not in the past, on an allowed weekday. */
+function firstDue(recurrence, dueLocal, nowLocal) {
+  const time = dueLocal ? dueLocal.slice(11) : DEFAULT_TIME;
+  let candidate = `${(dueLocal || nowLocal).slice(0, 10)}T${time}`;
+  const wanted = recurrence.byWeekday?.length ? recurrence.byWeekday : null;
+  for (let i = 0; i < 8; i++) {
+    const dow = new Date(`${candidate}:00Z`).getUTCDay();
+    if (candidate > nowLocal && (!wanted || wanted.includes(dow))) break;
+    candidate = addDays(candidate, 1);
+  }
+  return candidate;
+}
+
+/** Apply a recurrence picked in the UI to already-parsed text. */
+export function withRecurrence(parsed, recurrence, now, tz) {
+  if (!recurrence) return parsed;
+  return { ...parsed, recurrence, dueLocal: firstDue(recurrence, parsed.dueLocal, localString(now, tz)) };
 }
 
 /**
@@ -67,17 +98,7 @@ export function parseQuickAdd(raw, now, tz) {
     text = text.replace(new RegExp(`\\b(on|at|by)\\s+${hit.text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'i'), ' ').replace(hit.text, ' ');
   }
 
-  if (recurrence) {
-    const time = dueLocal ? dueLocal.slice(11) : DEFAULT_TIME;
-    let candidate = `${(dueLocal || nowLocal).slice(0, 10)}T${time}`;
-    const wanted = recurrence.byWeekday;
-    for (let i = 0; i < 8; i++) {
-      const dow = new Date(`${candidate}:00Z`).getUTCDay();
-      if (candidate > nowLocal && (!wanted || wanted.includes(dow))) break;
-      candidate = addDays(candidate, 1);
-    }
-    dueLocal = candidate;
-  }
+  if (recurrence) dueLocal = firstDue(recurrence, dueLocal, nowLocal);
 
   const title = text.replace(/\s+/g, ' ').replace(/^\s*(to|on|at)\s+/i, '').trim();
   return { title: title || raw.trim(), dueLocal, recurrence, priority };

@@ -111,7 +111,10 @@ export const formatTime = (date, zone) => formatDue(localString(date, zone)).spl
 export const formatDayHeading = (day) => formatDue(`${day}T00:00`).split(' · ')[0];
 export const describeRecurrence = (rec) => {
   if (!rec) return null;
-  if (rec.freq === 'daily') return 'Every day';
-  if (rec.freq === 'monthly') return 'Every month';
-  return rec.byWeekday?.length ? `Every ${rec.byWeekday.map((d) => WEEKDAYS[d]).join(', ')}` : 'Every week';
+  const n = rec.interval || 1;
+  if (rec.freq === 'cycle') return `${rec.on} day${rec.on === 1 ? '' : 's'} on, ${rec.off} off`;
+  if (rec.freq === 'daily') return n === 1 ? 'Every day' : n === 2 ? 'Every other day' : `Every ${n} days`;
+  if (rec.freq === 'monthly') return n === 1 ? 'Every month' : `Every ${n} months`;
+  if (rec.byWeekday?.length) return `Every ${rec.byWeekday.map((d) => WEEKDAYS[d]).join(', ')}`;
+  return n === 1 ? 'Every week' : `Every ${n} weeks`;
 };

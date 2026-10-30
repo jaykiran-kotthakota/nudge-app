@@ -24,6 +24,11 @@ function* occurrences(base, rec, fromNaive) {
     for (let k = 0; ; k += interval) yield addMonths(base, k);
   }
   const days = Math.max(0, Math.floor((fromNaive - base) / DAY) - 7);
+  if (rec.freq === 'cycle') {
+    // e.g. 2 days on, 1 day off: active on the first `on` days of every (on + off)-day block
+    const period = Math.max(1, (rec.on || 1) + (rec.off || 0));
+    for (let k = days; ; k++) if (k % period < (rec.on || 1)) yield new Date(base.getTime() + k * DAY);
+  }
   if (rec.freq === 'daily') {
     for (let k = Math.floor(days / interval) * interval; ; k += interval) yield new Date(base.getTime() + k * DAY);
   }

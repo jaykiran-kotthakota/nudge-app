@@ -42,3 +42,17 @@ test('!low', () => {
 test('empty title falls back to raw text', () => {
   expect(p('tomorrow 9am').title).toBe('tomorrow 9am');
 });
+
+test('every 3 days / every other day', () => {
+  expect(p('water cactus every 3 days').recurrence).toEqual({ freq: 'daily', interval: 3 });
+  expect(p('run every other day 7am').recurrence).toEqual({ freq: 'daily', interval: 2 });
+});
+
+test('every 2 weeks / every month', () => {
+  expect(p('payday every 2 weeks').recurrence).toEqual({ freq: 'weekly', interval: 2 });
+  expect(p('bills every month').recurrence).toEqual({ freq: 'monthly', interval: 1 });
+});
+
+test('2 days on 1 day off', () => {
+  expect(p('workout 2 days on 1 day off 6am')).toMatchObject({ title: 'workout', recurrence: { freq: 'cycle', interval: 1, on: 2, off: 1 }, dueLocal: '2026-10-31T06:00' });
+});

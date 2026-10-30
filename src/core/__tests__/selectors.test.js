@@ -58,3 +58,12 @@ test('currentOccurrenceKey targets the occurrence due today for habits', () => {
   const h = make({ id: 'h1', dueLocal: '2026-10-01T09:00', recurrence: { freq: 'daily', interval: 1 } });
   expect(currentOccurrenceKey(h, now, tz)).toBe('h1:2026-10-30T09:00:00.000Z:0');
 });
+
+test('describeRecurrence covers intervals and cycles', () => {
+  const { describeRecurrence } = require('../selectors');
+  expect(describeRecurrence({ freq: 'daily', interval: 3 })).toBe('Every 3 days');
+  expect(describeRecurrence({ freq: 'daily', interval: 2 })).toBe('Every other day');
+  expect(describeRecurrence({ freq: 'weekly', interval: 2 })).toBe('Every 2 weeks');
+  expect(describeRecurrence({ freq: 'weekly', interval: 1, byWeekday: [1, 4] })).toBe('Every Mon, Thu');
+  expect(describeRecurrence({ freq: 'cycle', interval: 1, on: 2, off: 1 })).toBe('2 days on, 1 off');
+});

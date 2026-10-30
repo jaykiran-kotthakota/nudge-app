@@ -58,3 +58,16 @@ test('makeReminder assigns uuid and defaults', () => {
   expect(r.id).toMatch(/^[0-9a-f-]{36}$/);
   expect(r).toMatchObject({ priority: 'normal', nag: true, status: 'open', tzMode: 'floating', recurrence: null });
 });
+
+test('every 3 days', () => {
+  const r = make({ dueLocal: '2026-10-30T09:00', tz: 'UTC', tzMode: 'floating', recurrence: { freq: 'daily', interval: 3 } });
+  expect(nextOccurrence(r, new Date('2026-10-30T10:00Z'), 'UTC').toISOString()).toBe('2026-11-02T09:00:00.000Z');
+});
+
+test('cycle 2 days on, 1 day off', () => {
+  const r = make({ dueLocal: '2026-10-30T09:00', tz: 'UTC', tzMode: 'floating', recurrence: { freq: 'cycle', interval: 1, on: 2, off: 1 } });
+  const seq = [];
+  let at = new Date('2026-10-30T00:00Z');
+  for (let i = 0; i < 4; i++) { at = nextOccurrence(r, at, 'UTC'); seq.push(at.toISOString().slice(0, 10)); }
+  expect(seq).toEqual(['2026-10-30', '2026-10-31', '2026-11-02', '2026-11-03']);
+});

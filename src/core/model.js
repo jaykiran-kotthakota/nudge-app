@@ -2,7 +2,7 @@ import { v7 as uuidv7 } from 'uuid';
 
 /**
  * @typedef {'high'|'normal'|'low'} Priority
- * @typedef {{ freq: 'daily'|'weekly'|'monthly', interval: number, byWeekday?: number[] } | null} Recurrence
+ * @typedef {{ freq: 'daily'|'weekly'|'monthly'|'cycle', interval: number, byWeekday?: number[], on?: number, off?: number } | null} Recurrence
  * @typedef {{
  *   id: string, title: string, notes?: string,
  *   dueLocal: string|null,            // 'YYYY-MM-DDTHH:mm' wall-clock
