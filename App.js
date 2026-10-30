@@ -1,7 +1,9 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { View, Platform, StyleSheet, useWindowDimensions, Pressable, Text } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
-import { NavigationContainer, DefaultTheme } from '@react-navigation/native';
+import { NavigationContainer, DefaultTheme, createNavigationContainerRef } from '@react-navigation/native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as Notifications from 'expo-notifications';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -16,9 +18,32 @@ import AddScreen from './src/screens/AddScreen';
 import ReliabilityScreen from './src/screens/ReliabilityScreen';
 import { ThemeProvider, useTheme } from './src/theme/ThemeContext';
 import { fontAssets, fonts } from './src/theme/fonts';
+import { RemindersProvider, useReminders } from './src/data/RemindersContext';
+import { initNotifications, handleResponse } from './src/notify';
+import { registerBackgroundTasks } from './src/notify/background';
 
 const Stack = createNativeStackNavigator();
 const Tab = createBottomTabNavigator();
+const navRef = createNavigationContainerRef();
+const FIRST_RUN_KEY = 'nudge.reliability_seen';
+
+// Notification taps/actions → reminder updates; "Plan tomorrow" opens quick add.
+function useNotificationRouting(refresh) {
+  useEffect(() => {
+    if (Platform.OS === 'web') return undefined;
+    const openAdd = () => navRef.isReady() && navRef.navigate('Add');
+    const route = async (response) => {
+      await handleResponse(response, { onOpenAdd: openAdd });
+      refresh();
+    };
+    initNotifications().then(registerBackgroundTasks);
+    Notifications.getLastNotificationResponseAsync().then((r) => {
+      if (r) route(r).then(() => Notifications.clearLastNotificationResponseAsync());
+    });
+    const sub = Notifications.addNotificationResponseReceivedListener(route);
+    return () => sub.remove();
+  }, [refresh]);
+}
 
 const TABS = {
   Today: { label: 'Today', active: 'sunny', inactive: 'sunny-outline' },
@@ -132,6 +157,15 @@ function MainTabs() {
 function RootApp() {
   const [fontsLoaded] = useFonts(fontAssets);
   const { colors, isDarkMode } = useTheme();
+  const { refresh } = useReminders();
+  useNotificationRouting(refresh);
+
+  // First launch: walk through permissions + battery settings before the first reminder is due.
+  const onReady = async () => {
+    if (await AsyncStorage.getItem(FIRST_RUN_KEY)) return;
+    await AsyncStorage.setItem(FIRST_RUN_KEY, '1');
+    navRef.navigate('Reliability');
+  };
 
   const navTheme = {
     ...DefaultTheme,
@@ -144,7 +178,7 @@ function RootApp() {
 
   return (
     <View style={[styles.webContainer, { backgroundColor: colors.bg }]}>
-      <NavigationContainer theme={navTheme}>
+      <NavigationContainer ref={navRef} theme={navTheme} onReady={onReady}>
         <StatusBar style={isDarkMode ? 'light' : 'dark'} />
         <Stack.Navigator screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
           <Stack.Screen name="Main" component={MainTabs} />
@@ -160,7 +194,9 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <ThemeProvider>
-        <RootApp />
+        <RemindersProvider>
+          <RootApp />
+        </RemindersProvider>
       </ThemeProvider>
     </SafeAreaProvider>
   );

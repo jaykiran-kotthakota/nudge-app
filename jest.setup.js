@@ -4,6 +4,7 @@ jest.mock('@expo/vector-icons', () => {
   return { Ionicons: ({ name }) => require('react').createElement(Text, null, `icon:${name}`) };
 });
 jest.mock('expo-haptics', () => ({
-  impactAsync: jest.fn(), notificationAsync: jest.fn(),
+  impactAsync: jest.fn(async () => {}), notificationAsync: jest.fn(async () => {}),
   ImpactFeedbackStyle: { Light: 'light', Medium: 'medium' }, NotificationFeedbackType: { Success: 'success' },
 }));
+jest.mock('react-native-safe-area-context', () => require('react-native-safe-area-context/jest/mock').default);

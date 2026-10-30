@@ -1,0 +1,90 @@
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { AppState } from 'react-native';
+import { repo } from './repo';
+import { makeReminder, deviceTz } from '../core/model';
+import { groupReminders, currentOccurrenceKey } from '../core/selectors';
+import { resync, handleAction, capability } from '../notify';
+
+const RemindersContext = createContext(null);
+export const useReminders = () => useContext(RemindersContext);
+
+const ALL_OK = { notifications: true, exactAlarms: true, batteryUnrestricted: true };
+
+export function RemindersProvider({ children }) {
+  const [reminders, setReminders] = useState([]);
+  const [settings, setSettings] = useState(null);
+  const [caps, setCaps] = useState(ALL_OK);
+  const [now, setNow] = useState(() => new Date());
+
+  const refresh = useCallback(async () => {
+    const [all, s] = await Promise.all([repo.all(), repo.settings()]);
+    setReminders(all);
+    setSettings(s);
+    setNow(new Date());
+    capability().then(setCaps).catch(() => {});
+  }, []);
+
+  // Every foreground: reload, refill the OS queue, and re-check reliability (settings may have changed).
+  useEffect(() => {
+    refresh().then(resync);
+    const sub = AppState.addEventListener('change', (s) => {
+      if (s === 'active') refresh().then(resync);
+    });
+    const tick = setInterval(() => setNow(new Date()), 60000);
+    return () => {
+      sub.remove();
+      clearInterval(tick);
+    };
+  }, [refresh]);
+
+  const after = useCallback(async () => {
+    await resync();
+    await refresh();
+  }, [refresh]);
+
+  const save = useCallback(async (fields) => {
+    const s = settings || (await repo.settings());
+    const r = fields.id ? fields : makeReminder({ nag: s.defaultNag, ...fields });
+    await repo.upsert(r);
+    await after();
+    return r;
+  }, [after, settings]);
+
+  const act = useCallback(async (actionId, r) => {
+    await handleAction(actionId, currentOccurrenceKey(r, new Date(), deviceTz()));
+    await refresh();
+  }, [refresh]);
+
+  const undo = useCallback(async (r) => {
+    // Restore the pre-completion snapshot (status, doneThrough, completions).
+    await repo.upsert(r);
+    await after();
+  }, [after]);
+
+  const remove = useCallback(async (id) => {
+    await repo.remove(id);
+    await after();
+  }, [after]);
+
+  const updateSettings = useCallback(async (patch) => {
+    await repo.saveSettings(patch);
+    await after();
+  }, [after]);
+
+  const value = useMemo(() => ({
+    reminders,
+    settings,
+    caps,
+    now,
+    groups: groupReminders(reminders, now, deviceTz()),
+    save,
+    complete: (r) => act('done', r),
+    snooze: (r, actionId = 'snooze60') => act(actionId, r),
+    undo,
+    remove,
+    updateSettings,
+    refresh,
+  }), [reminders, settings, caps, now, save, act, undo, remove, updateSettings, refresh]);
+
+  return <RemindersContext.Provider value={value}>{children}</RemindersContext.Provider>;
+}
