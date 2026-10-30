@@ -68,6 +68,18 @@ export function createRepo(storage = AsyncStorage) {
     applyRemote(map) {
       return exclusive(() => write(REMINDERS, map));
     },
+    /** Read-merge-write under the lock so a concurrent local edit can't be overwritten. Returns docs to push. */
+    mergeRemote(remoteMap, mergeAll) {
+      return exclusive(async () => {
+        const { merged, toPush } = mergeAll(await read(REMINDERS, {}), remoteMap);
+        await write(REMINDERS, merged);
+        return toPush;
+      });
+    },
+    /** Forget every reminder on this device (Google sign-out on a shared device). */
+    clearReminders() {
+      return exclusive(() => write(REMINDERS, {}));
+    },
     /** Subscribe to local writes; returns an unsubscribe function. */
     onWrite(fn) {
       listeners.add(fn);

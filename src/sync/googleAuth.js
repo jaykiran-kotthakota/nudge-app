@@ -7,6 +7,7 @@ import { getServices } from './firebase';
 import { googleWebClientId } from './config';
 import { upgradeToGoogle, downgradeToAnonymous } from './google';
 import { restartCloudSync } from './index';
+import { repo } from '../data/repo';
 
 let nativeConfigured = false;
 
@@ -29,6 +30,7 @@ function deps() {
   return {
     auth,
     restartSync: restartCloudSync,
+    clearLocal: () => repo.clearReminders(),
     api: {
       link: (user, cred) => (Platform.OS === 'web' ? linkWithPopup(user, provider) : linkWithCredential(user, cred)),
       signIn: (cred) => signInWithCredential(auth, cred),

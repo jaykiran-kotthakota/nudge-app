@@ -7,6 +7,15 @@ import { signInWithGoogle, signOutGoogle, googleAccount } from '../sync/googleAu
 import { Card } from './ui';
 
 const notify = (title, msg) => (Platform.OS === 'web' ? window.alert(`${title}\n\n${msg}`) : Alert.alert(title, msg));
+const confirmSignOut = () => new Promise((resolve) => {
+  const msg = 'Your reminders stay safe in your Google account, but will be removed from this device.';
+  if (Platform.OS === 'web') return resolve(window.confirm(`Sign out?\n\n${msg}`));
+  Alert.alert('Sign out?', msg, [
+    { text: 'Cancel', style: 'cancel', onPress: () => resolve(false) },
+    { text: 'Sign out', style: 'destructive', onPress: () => resolve(true) },
+  ]);
+});
+
 const CANCELLED = new Set(['auth/popup-closed-by-user', 'auth/cancelled-popup-request', 'cancelled', '-5', '12501', 'SIGN_IN_CANCELLED']);
 
 /** Optional Google backup. Hidden entirely when cloud sync isn't available. */
@@ -44,7 +53,7 @@ export default function AccountCard() {
           </Text>
         </View>
         {busy ? <ActivityIndicator color={colors.primary} /> : (
-          <Pressable onPress={run(account ? signOutGoogle : signInWithGoogle)} hitSlop={8}>
+          <Pressable onPress={run(account ? async () => ((await confirmSignOut()) ? signOutGoogle() : null) : signInWithGoogle)} hitSlop={8}>
             <Text style={{ fontFamily: fonts.sansSemi, fontSize: 14, color: account ? colors.textMuted : colors.primary }}>
               {account ? 'Sign out' : 'Sign in'}
             </Text>

@@ -23,9 +23,11 @@ export async function upgradeToGoogle(cred, { auth, api, restartSync }) {
   }
 }
 
-/** Sign out of Google and continue as a new anonymous user. Local reminders stay on the device. */
-export async function downgradeToAnonymous({ auth, api, restartSync }) {
+/** Sign out of Google and continue as a new, empty anonymous user. */
+export async function downgradeToAnonymous({ api, restartSync, clearLocal }) {
   await api.signOut();
+  // Don't carry this account's reminders into a fresh anonymous account (shared devices).
+  await clearLocal?.();
   const { user } = await api.signInAnonymously();
   await restartSync();
   return summary(user, false);

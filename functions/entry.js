@@ -5,7 +5,7 @@ import { getMessaging } from 'firebase-admin/messaging';
 import { onDocumentWritten } from 'firebase-functions/v2/firestore';
 import { onSchedule } from 'firebase-functions/v2/scheduler';
 import { logger } from 'firebase-functions';
-import { planForUser, diffAlerts, HORIZON_HOURS } from './plan';
+import { planForUser, diffAlerts, processReplanRequests, HORIZON_HOURS } from './plan';
 import { sendDue, adminStore, liveTransport } from './dispatch';
 
 initializeApp();
@@ -21,8 +21,8 @@ async function replanUser(uid, now = new Date()) {
     userRef.collection('alerts').where('fireAt', '>=', Timestamp.fromDate(new Date(now.getTime() - 6 * HOUR))).get(),
   ]);
   const wanted = planForUser(remindersSnap.docs.map((d) => d.data()), profileSnap.data(), now);
-  const existing = alertsSnap.docs.map((d) => ({ key: d.id, sent: d.get('sent') }));
-  const { create, remove } = diffAlerts(existing, wanted);
+  const existing = alertsSnap.docs.map((d) => ({ key: d.id, sent: d.get('sent'), fireAt: d.get('fireAt')?.toDate() }));
+  const { create, remove } = diffAlerts(existing, wanted, now);
 
   const writes = [
     ...create.map((a) => (b) => b.set(userRef.collection('alerts').doc(a.key), { ...a, uid, fireAt: Timestamp.fromDate(a.fireAt) })),
@@ -37,7 +37,22 @@ async function replanUser(uid, now = new Date()) {
   logger.info('replanned', { uid, created: create.length, removed: remove.length });
 }
 
-export const onReminderWritten = onDocumentWritten('users/{uid}/reminders/{id}', (event) => replanUser(event.params.uid));
+// Bulk syncs write many reminders at once; flag the user and replan once on the next dispatcher tick.
+export const onReminderWritten = onDocumentWritten('users/{uid}/reminders/{id}', (event) =>
+  db.doc(`users/${event.params.uid}`).set({ replanRequestedAt: Timestamp.now() }, { merge: true }));
+
+const replanQueue = {
+  async list() {
+    const snap = await db.collection('users').where('replanRequestedAt', '!=', null).limit(200).get();
+    return snap.docs.map((d) => ({ uid: d.id, requestedAt: d.get('replanRequestedAt') }));
+  },
+  replan: (uid) => replanUser(uid),
+  clear: (uid, requestedAt) => db.runTransaction(async (tx) => {
+    const ref = db.doc(`users/${uid}`);
+    const cur = await tx.get(ref);
+    if (cur.get('replanRequestedAt')?.isEqual(requestedAt)) tx.update(ref, { replanRequestedAt: null });
+  }),
+};
 
 export const onProfileWritten = onDocumentWritten('users/{uid}', (event) => {
   const before = event.data?.before?.data() || {};
@@ -55,6 +70,7 @@ export const topUp = onSchedule('every 60 minutes', async () => {
 });
 
 export const dispatch = onSchedule('every 1 minutes', async () => {
+  await processReplanRequests(replanQueue).catch((e) => logger.error('replan queue', e));
   const result = await sendDue({ store: adminStore(db, { Timestamp, FieldValue }), transport: liveTransport(getMessaging()), now: new Date() });
   if (result.sent || result.pruned) logger.info('dispatch', result);
 });

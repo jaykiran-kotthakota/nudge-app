@@ -2,8 +2,11 @@
 const EXPIRE_MS = 2 * 3600000;
 const EXPO_URL = 'https://exp.host/--/api/v2/push/send';
 
-/** Server push is a backup path: web always, native only when local delivery is at risk. */
-export const eligible = (d) => !!d.token && (d.platform === 'web' || d.atRisk === true);
+/**
+ * Server push targets web only. Native devices already schedule locally; an extra push there would
+ * show every alert twice (on-device dedupe of data-only pushes is Plan 3).
+ */
+export const eligible = (d) => !!d.token && d.platform === 'web';
 
 /**
  * @param {{ store: Store, transport: Transport, now: Date }} deps

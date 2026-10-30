@@ -71,8 +71,11 @@ export function RemindersProvider({ children }) {
   }, [refresh]);
 
   const undo = useCallback(async (r) => {
-    // Restore the pre-completion snapshot (status, doneThrough, completions).
-    await repo.upsert(r);
+    // Restore the pre-completion snapshot; record what was un-done so sync doesn't resurrect it.
+    const current = await repo.get(r.id);
+    const before = new Set(r.completions || []);
+    const removed = (current?.completions || []).filter((c) => !before.has(c));
+    await repo.upsert({ ...r, uncompleted: [...new Set([...(r.uncompleted || []), ...removed])] });
     await after();
   }, [after]);
 

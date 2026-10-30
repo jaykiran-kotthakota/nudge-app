@@ -24,8 +24,7 @@ export async function startSync({ repo, remote, onChange = () => {}, debounceMs 
   const pushProfile = async () => remote.setProfile({ tz: deviceTz(), settings: await repo.settings() });
 
   const reconcile = async (remoteMap) => {
-    const { merged, toPush } = mergeAll(await repo.raw(), remoteMap);
-    await repo.applyRemote(merged);
+    const toPush = await repo.mergeRemote(remoteMap, mergeAll);
     if (toPush.length) await remote.push(toPush);
     toPush.forEach((r) => dirty.delete(r.id));
     onChange();

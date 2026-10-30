@@ -32,10 +32,10 @@ function fakeTransport(dead = []) {
 const web = { id: 'w', platform: 'web', token: 'fcm-web', tokenType: 'fcm', atRisk: false };
 const phone = { id: 'p', platform: 'android', token: 'ExponentPushToken[ok]', tokenType: 'expo', atRisk: false };
 
-test('eligibility: web always, native only when at risk, never without a token', () => {
+test('eligibility: web only, never without a token', () => {
   expect(eligible(web)).toBe(true);
   expect(eligible(phone)).toBe(false);
-  expect(eligible({ ...phone, atRisk: true })).toBe(true);
+  expect(eligible({ ...phone, atRisk: true })).toBe(false);
   expect(eligible({ ...web, token: null })).toBe(false);
 });
 
@@ -45,12 +45,6 @@ test('due alert goes to the web device only, then is marked sent', async () => {
   expect(await sendDue({ store, transport, now })).toMatchObject({ sent: 1 });
   expect(transport.sent).toEqual([{ kind: 'fcm', t: 'fcm-web', key: alert().key }]);
   expect(store.state.alerts[0].sent).toBe(true);
-});
-
-test('at-risk phone gets an Expo push', async () => {
-  const transport = fakeTransport();
-  await sendDue({ store: fakeStore({ alerts: [alert()], devices: { u1: [{ ...phone, atRisk: true }] } }), transport, now });
-  expect(transport.sent.map((s) => s.kind)).toEqual(['expo']);
 });
 
 test('an alert already being sent (crash recovery) is not resent', async () => {
@@ -76,7 +70,7 @@ test('alerts more than 2h old expire without sending', async () => {
 });
 
 test('no eligible devices: alert is closed out, nothing sent', async () => {
-  const store = fakeStore({ alerts: [alert()], devices: { u1: [phone] } });
+  const store = fakeStore({ alerts: [alert()], devices: { u1: [{ ...phone, atRisk: true }] } });
   await sendDue({ store, transport: fakeTransport(), now });
   expect(store.state.alerts[0].sent).toBe('no-target');
 });

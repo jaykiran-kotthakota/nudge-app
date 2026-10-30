@@ -12,7 +12,11 @@ export function mergeReminder(local, remote) {
   let winner;
   if (lt === rt) winner = local.deleted && !remote.deleted ? local : remote;
   else winner = lt > rt ? local : remote;
-  return { ...winner, completions: union(local.completions, remote.completions) };
+  // Undo records the removed completion in `uncompleted`, so the union can't bring it back.
+  const uncompleted = union(local.uncompleted, remote.uncompleted);
+  const removed = new Set(uncompleted);
+  const completions = union(local.completions, remote.completions).filter((c) => !removed.has(c));
+  return uncompleted.length ? { ...winner, completions, uncompleted } : { ...winner, completions };
 }
 
 // Key-order independent comparison (Firestore doesn't preserve field order).
