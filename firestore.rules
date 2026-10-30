@@ -1,0 +1,31 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    match /users/{uid} {
+      // Profile: tz + settings (written by the app), plannedUntil (written by the server).
+      allow read, write: if isOwner(uid);
+
+      match /reminders/{id} {
+        allow read: if isOwner(uid);
+        allow write: if isOwner(uid)
+          && request.resource.data.id == id
+          && request.resource.data.updatedAt is string;
+        allow delete: if false; // deletes are tombstones so every device sees them
+      }
+
+      match /devices/{deviceId} {
+        allow read, write: if isOwner(uid);
+      }
+
+      // Planned by Cloud Functions only.
+      match /alerts/{key} {
+        allow read: if isOwner(uid);
+        allow write: if false;
+      }
+    }
+  }
+}
