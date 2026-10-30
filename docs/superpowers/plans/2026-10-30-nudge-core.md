@@ -10,6 +10,16 @@
 
 **Spec:** This plan is its own spec. The "Product Spec" section below is based on the research summary in this session. The FinTrack reference is `/Users/jay/Downloads/Development/fintrack-app`, mainly `App.js` lines 60–140 and `src/theme/*`.
 
+## Revisions after review (2026-10-30, binding over the text below)
+
+- **Stack = FinTrack's:** JavaScript (JSDoc types, not TS), Expo (SDK 58), React Navigation bottom-tabs + native-stack (not expo-router), AsyncStorage-backed repo (not expo-sqlite — works on web identically). Files are `.js`; `src/core/model.ts` → `src/core/model.js`, etc. Background resync uses `expo-background-task` (successor of expo-background-fetch).
+- **Engagement (user ask: "UI should make users come back and add more"):** Task 8 adds:
+  - streak counter + 7-day completion ring on Today header
+  - an evening "Plan tomorrow" notification (default 21:00) that opens quick-add
+  - completion celebration (haptic + confetti-lite check animation) and an "All clear" state with 3 suggested quick-adds
+  - Habits tab shows per-habit streaks; tapping "+" from Habits pre-fills "every day"
+  - `planAlerts` emits the Plan-tomorrow alert (channel `nudge.digest`, key `plan:<date>`) — tested in Task 4.
+
 ---
 
 ## Product Spec (research → decisions)
