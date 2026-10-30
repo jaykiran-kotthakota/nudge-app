@@ -25,7 +25,7 @@
 ## Global Constraints
 
 - **Config:** read Firebase config from `EXPO_PUBLIC_FIREBASE_*` env vars (`.env`, git-ignored, with a `.env.example` committed). If the config is missing, the app runs exactly as Plan 1 does: local-only, no errors.
-- **Login-ready:** auth is `signInAnonymously` only. Never create a second uid for the same install, so `linkWithCredential(GoogleAuthProvider)` can be added later without migrating data.
+- **Login:** auth starts with `signInAnonymously`. Google sign-in is optional (Task 9) and *links* to the anonymous uid, so it never needs a data migration.
 - **Server-only alerts:** clients never write to `users/{uid}/alerts/**`; only the server does.
 - **Push eligibility:** a device receives server push only if:
   - its `platform` is `web`, or
@@ -261,5 +261,31 @@ tests/rules.test.js       (emulator)
   - `firebase deploy --only firestore,functions`
 - [ ] **Step 4:** Run the tests. Expected: PASS.
 - [ ] **Step 5:** Commit `chore(firebase): rules, indexes, deploy runbook`.
+
+### Task 9: Optional Google sign-in (upgrade anonymous → Google, same uid)
+
+User decision (2026-10-30): add Google in this plan. Sign-in stays **optional**: the app still opens with no login, and Settings gets a "Sign in with Google to back up & sync" card.
+
+**Files:**
+- Create: `src/sync/google.js`, `src/components/GoogleSignInButton.js` and `src/components/GoogleSignInButton.web.js` (ported from FinTrack).
+- Modify: `src/screens/SettingsScreen.js` (account card) and `app.json` (the `@react-native-google-signin/google-signin` config plugin, `ios.googleServicesFile`, `android.googleServicesFile`).
+- Test: `src/sync/__tests__/google.test.js` (mocked firebase/auth)
+
+**Interfaces:**
+- Produces:
+  - `signInWithGoogle(): Promise<{ uid, email, linked: boolean }>`.
+    - It first tries `linkWithCredential(currentAnonUser, GoogleAuthProvider.credential(idToken))`, so the uid and all reminders are kept.
+    - If it gets `auth/credential-already-in-use` (the Google account was already used on another device), it signs in to that account instead with `signInWithCredential`. It then merges this device's local reminders into that account by pushing them through `mergeAll`. The result is `linked: false`.
+    - On web it uses `signInWithPopup` / `linkWithPopup`. On native it gets the idToken from `@react-native-google-signin/google-signin` using the Web client ID (`EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`).
+  - `signOutGoogle(): Promise<void>`. Signs out, then signs in anonymously again, and keeps the local data on the device.
+
+- [ ] **Step 1:** Write failing tests:
+  - Anonymous user + link succeeds → same uid, `linked: true`.
+  - `credential-already-in-use` → switches to the existing uid, and local reminders are pushed to it (the fake remote receives them).
+  - Sign-out → a new anonymous user and the local repo is untouched.
+- [ ] **Step 2:** Run the tests. Expected: FAIL.
+- [ ] **Step 3:** Implement.
+- [ ] **Step 4:** Run the tests. Expected: PASS. Manual check on web: sign in with a popup, then confirm that Settings shows the email and that the reminders are still there.
+- [ ] **Step 5:** Commit `feat(auth): optional Google sign-in linked to anonymous account`.
 
 **Deployment itself is out of scope for this plan's execution:** it is an outward-facing action, and it happens with the user once the project exists.
