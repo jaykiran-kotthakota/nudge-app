@@ -6,6 +6,7 @@ import { useReminders } from '../data/RemindersContext';
 import { repo } from '../data/repo';
 import { atRisk } from '../components/RiskBanner';
 import { Screen, Title, SectionLabel, Card, Chip } from '../components/ui';
+import AccountCard from '../components/AccountCard';
 
 const DIGEST_TIMES = ['07:30', '08:30', '09:30'];
 const PLAN_TIMES = ['20:00', '21:00', '22:00'];
@@ -30,7 +31,7 @@ function Row({ icon, title, subtitle, right, onPress }) {
 
 export default function SettingsScreen({ navigation }) {
   const { colors, fonts, isDarkMode, toggleTheme } = useTheme();
-  const { settings, updateSettings, caps } = useReminders();
+  const { settings, updateSettings, caps, cloud } = useReminders();
   const [rate, setRate] = useState(null);
 
   useEffect(() => {
@@ -53,6 +54,13 @@ export default function SettingsScreen({ navigation }) {
           {rate == null ? 'We measure every reminder against the minute it was due.' : 'Within 2 minutes of the time you set.'}
         </Text>
       </Card>
+
+      {cloud ? (
+        <>
+          <SectionLabel>Account</SectionLabel>
+          <AccountCard />
+        </>
+      ) : null}
 
       <SectionLabel>Reliability</SectionLabel>
       <Card>
@@ -102,7 +110,7 @@ export default function SettingsScreen({ navigation }) {
       </Card>
 
       <Text style={{ fontFamily: fonts.sans, fontSize: 12, color: colors.textFaint, textAlign: 'center', marginTop: 28 }}>
-        Nudge · everything stays on this device
+        {cloud ? 'Nudge · synced securely with your account' : 'Nudge · everything stays on this device'}
       </Text>
     </Screen>
   );

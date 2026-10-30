@@ -4,7 +4,7 @@ import { repo } from './repo';
 import { makeReminder, deviceTz } from '../core/model';
 import { groupReminders, currentOccurrenceKey } from '../core/selectors';
 import { resync, handleAction, capability } from '../notify';
-import { startCloudSync } from '../sync';
+import { startCloudSync, onSession } from '../sync';
 import { registerDevice } from '../sync/devices';
 
 const RemindersContext = createContext(null);
@@ -29,7 +29,9 @@ export function RemindersProvider({ children }) {
   // Cloud sync is optional: without Firebase config or network the app stays local-only.
   const [cloud, setCloud] = useState(null);
   useEffect(() => {
-    startCloudSync({ repo, onChange: () => refresh().then(resync) }).then(setCloud).catch(() => {});
+    const off = onSession(setCloud);
+    startCloudSync({ repo, onChange: () => refresh().then(resync) }).catch(() => {});
+    return off;
   }, [refresh]);
 
   // The server decides whether to push to this device from its capabilities, so report them on change.
@@ -97,7 +99,8 @@ export function RemindersProvider({ children }) {
     remove,
     updateSettings,
     refresh,
-  }), [reminders, settings, caps, now, save, act, undo, remove, updateSettings, refresh]);
+    cloud,
+  }), [reminders, settings, caps, now, save, act, undo, remove, updateSettings, refresh, cloud]);
 
   return <RemindersContext.Provider value={value}>{children}</RemindersContext.Provider>;
 }
