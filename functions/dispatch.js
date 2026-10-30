@@ -89,7 +89,7 @@ export function liveTransport(messaging, fetchImpl = fetch) {
         data: { key: a.key, title: a.title, body: a.body, reminderId: a.reminderId || '' },
         webpush: {
           headers: { Urgency: 'high' },
-          notification: { title: a.title, body: a.body, tag: a.key, renotify: true, icon: '/icons/icon-192.png', requireInteraction: a.channel === 'nudge.high' },
+          notification: { title: a.title, body: a.body, tag: a.key, renotify: false, icon: '/icons/icon-192.png', requireInteraction: a.channel === 'nudge.high' },
           fcmOptions: { link: '/' },
         },
       });

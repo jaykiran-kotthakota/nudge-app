@@ -9,6 +9,7 @@ import {
   openExactAlarmSettings, openNotificationSettings,
 } from '../notify/reliability';
 import { Screen, Title, Card, Button } from '../components/ui';
+import InstallHint from '../components/InstallHint';
 
 function Check({ ok, title, body, action, onAction }) {
   const { colors, fonts } = useTheme();
@@ -70,10 +71,11 @@ export default function ReliabilityScreen({ navigation }) {
         Phones quietly delay or block reminders to save battery. Nudge checks the settings that matter and shows you how to fix each one.
       </Text>
 
+      <InstallHint />
       <Check
         ok={caps.notifications}
         title="Notifications allowed"
-        body={Platform.OS === 'web' ? 'Your browser needs permission. Reminders on the web fire while this tab is open.' : 'Without this, no reminder can reach you.'}
+        body={Platform.OS === 'web' ? 'Your browser needs permission. Once allowed, reminders arrive even with this tab closed.' : 'Without this, no reminder can reach you.'}
         action="Allow notifications"
         onAction={enableNotifications}
       />

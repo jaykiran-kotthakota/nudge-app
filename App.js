@@ -27,6 +27,21 @@ const Tab = createBottomTabNavigator();
 const navRef = createNavigationContainerRef();
 const FIRST_RUN_KEY = 'nudge.reliability_seen';
 
+// Installable PWA: the manifest and iOS home-screen tags (iOS web push requires an installed app).
+if (Platform.OS === 'web' && typeof document !== 'undefined') {
+  [
+    ['link', { rel: 'manifest', href: '/manifest.json' }],
+    ['link', { rel: 'apple-touch-icon', href: '/icons/apple-touch-icon.png' }],
+    ['meta', { name: 'theme-color', content: '#3D4A8F' }],
+    ['meta', { name: 'apple-mobile-web-app-capable', content: 'yes' }],
+    ['meta', { name: 'apple-mobile-web-app-title', content: 'Nudge' }],
+  ].forEach(([tag, attrs]) => {
+    const el = document.createElement(tag);
+    Object.entries(attrs).forEach(([k, v]) => el.setAttribute(k, v));
+    document.head.appendChild(el);
+  });
+}
+
 // Notification taps/actions → reminder updates; "Plan tomorrow" opens quick add.
 function useNotificationRouting(refresh) {
   useEffect(() => {

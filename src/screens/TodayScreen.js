@@ -8,6 +8,7 @@ import { dayStreak, weekActivity } from '../core/selectors';
 import { Screen, Title, SectionLabel, Card, Chip } from '../components/ui';
 import TaskRow from '../components/TaskRow';
 import RiskBanner from '../components/RiskBanner';
+import InstallHint from '../components/InstallHint';
 
 const IDEAS = ['Drink water every day 11am', 'Read 10 pages tonight 9pm', 'Plan the week sunday 6pm'];
 const DAY_LETTERS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
@@ -104,6 +105,7 @@ export default function TodayScreen({ navigation }) {
     <View style={{ flex: 1 }}>
       <Screen>
         <Title eyebrow={dateLabel}>{greeting(now)}</Title>
+        <InstallHint />
         <RiskBanner caps={caps} onPress={() => navigation.navigate('Reliability')} />
         <MomentumCard reminders={reminders} now={now} doneCount={doneToday.length} totalCount={totalCount} />
 
