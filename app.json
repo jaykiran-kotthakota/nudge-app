@@ -1,28 +1,56 @@
 {
   "expo": {
-    "name": "nudge-app",
-    "slug": "nudge-app",
+    "name": "Nudge",
+    "slug": "nudge",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "automatic",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "ai.prognoslabs.nudge",
+      "entitlements": {
+        "com.apple.developer.usernotifications.time-sensitive": true
+      }
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#F4F2EC",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
-      }
+      },
+      "package": "ai.prognoslabs.nudge",
+      "permissions": [
+        "android.permission.SCHEDULE_EXACT_ALARM",
+        "android.permission.POST_NOTIFICATIONS",
+        "android.permission.RECEIVE_BOOT_COMPLETED",
+        "android.permission.VIBRATE"
+      ],
+      "blockedPermissions": [
+        "android.permission.USE_EXACT_ALARM",
+        "android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"
+      ]
     },
     "web": {
-      "favicon": "./assets/favicon.png"
+      "favicon": "./assets/favicon.png",
+      "name": "Nudge",
+      "themeColor": "#3D4A8F",
+      "backgroundColor": "#F4F2EC"
     },
     "plugins": [
+      [
+        "expo-notifications",
+        {
+          "color": "#3D4A8F",
+          "defaultChannel": "nudge.default",
+          "enableBackgroundRemoteNotifications": false
+        }
+      ],
       "expo-background-task",
-      "expo-font"
-    ]
+      "expo-font",
+      "expo-asset"
+    ],
+    "scheme": "nudge"
   }
 }

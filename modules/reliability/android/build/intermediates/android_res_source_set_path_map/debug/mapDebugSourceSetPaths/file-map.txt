@@ -1,0 +1,9 @@
+expo.modules.reliability-pngs-0 /Users/jay/Downloads/Development/nudge-app/modules/reliability/android/build/generated/res/pngs/debug
+expo.modules.reliability-updated_navigation_xml-1 /Users/jay/Downloads/Development/nudge-app/modules/reliability/android/build/generated/updated_navigation_xml/debug
+expo.modules.reliability-mergeDebugResources-2 /Users/jay/Downloads/Development/nudge-app/modules/reliability/android/build/intermediates/incremental/debug/mergeDebugResources/merged.dir
+expo.modules.reliability-mergeDebugResources-3 /Users/jay/Downloads/Development/nudge-app/modules/reliability/android/build/intermediates/incremental/debug/mergeDebugResources/stripped.dir
+expo.modules.reliability-debug-4 /Users/jay/Downloads/Development/nudge-app/modules/reliability/android/build/intermediates/merged_res/debug/mergeDebugResources
+expo.modules.reliability-debug-5 /Users/jay/Downloads/Development/nudge-app/modules/reliability/android/build/intermediates/packaged_res/debug/packageDebugResources
+expo.modules.reliability-debug-6 /Users/jay/Downloads/Development/nudge-app/modules/reliability/android/src/debug/res
+expo.modules.reliability-main-7 /Users/jay/Downloads/Development/nudge-app/modules/reliability/android/src/main/res
+gradleHome-0 /Users/jay/.gradle
