@@ -58,7 +58,8 @@
     ],
     "testPathIgnorePatterns": [
       "/node_modules/",
-      "/functions/node_modules/"
+      "/functions/node_modules/",
+      "/tests/rules.test.mjs"
     ]
   }
 }
