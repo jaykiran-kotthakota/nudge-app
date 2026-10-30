@@ -48,8 +48,8 @@ test('no due date returns null', () => {
   expect(nextOccurrence(make({ dueLocal: null }), new Date(), 'UTC')).toBeNull();
 });
 
-test('snoozedUntil in the future wins over dueLocal', () => {
-  const r = make({ dueLocal: '2026-11-02T09:00', tz: 'UTC', tzMode: 'floating', snoozedUntil: '2026-11-01T10:00:00.000Z' });
+test('snoozedUntil later than the due time pushes it back', () => {
+  const r = make({ dueLocal: '2026-11-01T08:00', tz: 'UTC', tzMode: 'floating', snoozedUntil: '2026-11-01T10:00:00.000Z' });
   expect(nextOccurrence(r, new Date('2026-11-01T00:00Z'), 'UTC').toISOString()).toBe('2026-11-01T10:00:00.000Z');
 });
 

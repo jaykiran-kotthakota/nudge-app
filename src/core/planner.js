@@ -1,6 +1,7 @@
 import { nextOccurrence, resolveLocal, localString } from './time';
 
-export const NAG_LADDER = [1, 5, 15, 30, 60];
+// Escalating repeats, then a long tail so an ignored reminder isn't silently dropped after an hour.
+export const NAG_LADDER = [1, 5, 15, 30, 60, 120, 240];
 const MIN = 60000;
 // Nags run up to 60 min after the main alert, so look back that far for alerts still pending.
 const LOOKBACK = (NAG_LADDER[NAG_LADDER.length - 1] + 1) * MIN;

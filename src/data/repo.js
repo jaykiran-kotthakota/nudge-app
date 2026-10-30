@@ -24,6 +24,14 @@ const read = async (key, fallback) => {
 };
 const write = (key, value) => AsyncStorage.setItem(key, JSON.stringify(value));
 
+// Foreground UI, background tasks and notification actions all write here; serialize read-modify-write.
+let lock = Promise.resolve();
+const exclusive = (fn) => {
+  const run = lock.then(fn, fn);
+  lock = run.catch(() => {});
+  return run;
+};
+
 /** Local-first store. Every write is an idempotent upsert keyed by the device-generated id. */
 export function createRepo() {
   return {
@@ -33,28 +41,36 @@ export function createRepo() {
     async get(id) {
       return (await read(REMINDERS, {}))[id] || null;
     },
-    async upsert(r) {
+    upsert(r) {
+      return exclusive(async () => {
       const map = await read(REMINDERS, {});
       map[r.id] = { ...r, updatedAt: new Date().toISOString() };
       await write(REMINDERS, map);
+      });
     },
-    async remove(id) {
+    remove(id) {
+      return exclusive(async () => {
       const map = await read(REMINDERS, {});
       delete map[id];
       await write(REMINDERS, map);
+      });
     },
     async settings() {
       return { ...DEFAULT_SETTINGS, ...(await read(SETTINGS, {})) };
     },
-    async saveSettings(patch) {
-      await write(SETTINGS, { ...(await this.settings()), ...patch });
+    saveSettings(patch) {
+      return exclusive(async () => {
+      await write(SETTINGS, { ...DEFAULT_SETTINGS, ...(await read(SETTINGS, {})), ...patch });
+      });
     },
     /** @param {{key: string, scheduledAt: string, deliveredAt: string}[]} entries */
-    async logDeliveries(entries) {
+    logDeliveries(entries) {
+      return exclusive(async () => {
       const log = await read(DELIVERIES, []);
       const seen = new Set(log.map((e) => e.key));
       const fresh = entries.filter((e) => !seen.has(e.key) && seen.add(e.key));
       if (fresh.length) await write(DELIVERIES, [...log, ...fresh].slice(-MAX_DELIVERIES));
+      });
     },
     /** Share of deliveries in the last `days` that arrived on time, or null with no data. */
     async onTimeRate(days, now = new Date()) {

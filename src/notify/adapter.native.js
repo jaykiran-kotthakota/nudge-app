@@ -1,12 +1,12 @@
 import { Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
-import { IOS_BUDGET } from '../core/budget';
+import { IOS_BUDGET, ANDROID_BUDGET } from '../core/budget';
 import { CATEGORY } from './constants';
 import { getBatteryUnrestricted } from './reliability';
 
 /** iOS + Android delivery through expo-notifications. The alert key doubles as the OS identifier. */
 export const adapter = {
-  budget: Platform.OS === 'ios' ? IOS_BUDGET : null,
+  budget: Platform.OS === 'ios' ? IOS_BUDGET : ANDROID_BUDGET,
 
   async pendingKeys() {
     return (await Notifications.getAllScheduledNotificationsAsync()).map((n) => n.identifier);
@@ -46,13 +46,17 @@ export const adapter = {
       .map((n) => ({ key: n.request.content.data.key, scheduledAt: n.request.content.data.scheduledAt, deliveredAt: new Date(n.date).toISOString() }));
   },
 
+  // Each check fails closed: if we can't confirm a setting, the user should see the risk banner.
   async capability() {
-    const perm = await Notifications.getPermissionsAsync();
-    const notifications = perm.granted || perm.ios?.status === Notifications.IosAuthorizationStatus.PROVISIONAL;
-    let exactAlarms = true;
-    if (Platform.OS === 'android') {
-      exactAlarms = (await Notifications.getExactAlarmPermissionsAsync()).granted;
-    }
-    return { notifications: !!notifications, exactAlarms, batteryUnrestricted: await getBatteryUnrestricted() };
+    const safe = (fn) => fn().then((v) => !!v, () => false);
+    const [notifications, exactAlarms, batteryUnrestricted] = await Promise.all([
+      safe(async () => {
+        const perm = await Notifications.getPermissionsAsync();
+        return perm.granted || perm.ios?.status === Notifications.IosAuthorizationStatus.PROVISIONAL;
+      }),
+      Platform.OS === 'android' ? safe(async () => (await Notifications.getExactAlarmPermissionsAsync()).granted) : true,
+      safe(getBatteryUnrestricted),
+    ]);
+    return { notifications, exactAlarms, batteryUnrestricted };
   },
 };

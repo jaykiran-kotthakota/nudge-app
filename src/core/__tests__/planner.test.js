@@ -7,17 +7,17 @@ const opts = { digestTime: '08:30', planTomorrowTime: '21:00', planTomorrow: fal
 const make = (o) => makeReminder({ title: 'Task', tz, ...o });
 const mins = (a, b) => (b - a) / 60000;
 
-test('nag ladder is [1,5,15,30,60]', () => {
-  expect(NAG_LADDER).toEqual([1, 5, 15, 30, 60]);
+test("nag ladder is [1,5,15,30,60,120,240]", () => {
+  expect(NAG_LADDER).toEqual([1, 5, 15, 30, 60, 120, 240]);
 });
 
-test('normal reminder with nag → main + 5 nags', () => {
+test('normal reminder with nag → main + 7 nags', () => {
   const r = make({ dueLocal: '2026-10-30T10:00' });
   const a = planAlerts([r], now, 2, tz, opts);
-  expect(a).toHaveLength(6);
+  expect(a).toHaveLength(8);
   const main = new Date('2026-10-30T10:00:00Z');
-  expect(a.map((x) => mins(main, x.fireAt))).toEqual([0, 1, 5, 15, 30, 60]);
-  expect(a.map((x) => x.step)).toEqual([0, 1, 2, 3, 4, 5]);
+  expect(a.map((x) => mins(main, x.fireAt))).toEqual([0, 1, 5, 15, 30, 60, 120, 240]);
+  expect(a.map((x) => x.step)).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
   expect(a[0]).toMatchObject({ reminderId: r.id, channel: 'nudge.default', title: 'Task' });
 });
 
@@ -31,7 +31,7 @@ test('high priority uses nudge.high', () => {
 
 test('overdue reminder keeps only its future nags', () => {
   const a = planAlerts([make({ dueLocal: '2026-10-30T07:50' })], now, 2, tz, opts);
-  expect(a.map((x) => x.step)).toEqual([3, 4, 5]);
+  expect(a.map((x) => x.step)).toEqual([3, 4, 5, 6, 7]);
 });
 
 test('low reminders roll into one digest per day', () => {
@@ -57,8 +57,8 @@ test('recurring occurrence done (doneThrough) is skipped', () => {
 test('snoozed reminder restarts ladder from snooze', () => {
   const r = make({ dueLocal: '2026-10-30T07:30', snoozedUntil: '2026-10-30T08:10:00.000Z' });
   const a = planAlerts([r], now, 1, tz, opts);
-  expect(a[0].fireAt.toISOString()).toBe('2026-10-30T08:10:00.000Z');
-  expect(a).toHaveLength(6);
+  expect(a[0].fireAt.toISOString()).toBe("2026-10-30T08:10:00.000Z");
+  expect(a).toHaveLength(8);
 });
 
 test('done and undated reminders produce nothing', () => {

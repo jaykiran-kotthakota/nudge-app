@@ -44,8 +44,13 @@ export function nextOccurrence(r, after, deviceZone) {
   if (r.status === 'done' || !r.dueLocal) return null;
   // Recurring occurrences at or before doneThrough were already completed.
   if (r.doneThrough && new Date(r.doneThrough) > after) after = new Date(r.doneThrough);
-  if (r.snoozedUntil && new Date(r.snoozedUntil) > after) return new Date(r.snoozedUntil);
   const zone = r.tzMode === 'fixed' ? r.tz : deviceZone;
+  if (r.snoozedUntil && new Date(r.snoozedUntil) > after) {
+    // A snooze only ever pushes a reminder later, never earlier than its scheduled time.
+    const snooze = new Date(r.snoozedUntil);
+    const regular = nextOccurrence({ ...r, snoozedUntil: undefined }, after, deviceZone);
+    return regular && regular > snooze ? regular : snooze;
+  }
   if (!r.recurrence) return resolveLocal(r.dueLocal, zone);
 
   const base = naive(r.dueLocal);

@@ -30,9 +30,9 @@ const ctx = (adapter, at = now) => ({ repo, adapter, now: at, zone: tz });
 test('resync is idempotent', async () => {
   await repo.upsert(makeReminder({ title: 'a', tz, dueLocal: '2026-10-30T10:00' }));
   const adapter = fakeAdapter();
-  // main + 5 nags, plus a plan-tomorrow prompt on each of the 7 horizon days
-  expect((await resync(ctx(adapter))).scheduled).toBe(6 + 7);
-  expect(await resync(ctx(adapter))).toEqual({ scheduled: 0, cancelled: 0 });
+  // main + 7 nags, plus a plan-tomorrow prompt on each of the 7 horizon days
+  expect((await resync(ctx(adapter))).scheduled).toBe(8 + 7);
+  expect(await resync(ctx(adapter))).toEqual({ scheduled: 0, cancelled: 0, failed: 0 });
 });
 
 test('editing time cancels old keys and schedules new', async () => {
@@ -42,7 +42,7 @@ test('editing time cancels old keys and schedules new', async () => {
   await resync(ctx(adapter));
   await repo.upsert({ ...r, dueLocal: '2026-10-30T11:00' });
   const res = await resync(ctx(adapter));
-  expect(res).toEqual({ scheduled: 1, cancelled: 1 });
+  expect(res).toEqual({ scheduled: 1, cancelled: 1, failed: 0 });
   expect([...adapter.pending.keys()].some((k) => k.includes('T11:00'))).toBe(true);
 });
 
@@ -78,7 +78,7 @@ test('snooze10 restarts ladder at now+10m', async () => {
   await handleAction('snooze10', `${r.id}:x:0`, ctx(adapter));
   const mine = [...adapter.pending.values()].filter((a) => a.reminderId === r.id);
   expect(mine[0].fireAt.toISOString()).toBe('2026-10-30T08:10:00.000Z');
-  expect(mine).toHaveLength(6);
+  expect(mine).toHaveLength(8);
 });
 
 test('tomorrow snoozes to 09:00 local tomorrow', async () => {

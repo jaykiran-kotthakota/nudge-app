@@ -1,4 +1,5 @@
 import { Platform } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Notifications from 'expo-notifications';
 import { adapter } from './adapter';
 import { repo } from '../data/repo';
@@ -11,15 +12,29 @@ const ctx = () => ({ repo, adapter, now: new Date(), zone: deviceTz() });
 
 // Serialize resyncs so a burst of edits can't interleave schedule/cancel calls.
 let queue = Promise.resolve();
-export function resync() {
-  queue = queue.then(async () => {
-    await recordDeliveries(repo, await adapter.presented()).catch(() => {});
-    return resyncWith(ctx());
-  }).catch((e) => console.warn('resync failed', e));
+const enqueue = (fn) => {
+  const run = queue.then(fn);
+  queue = run.catch((e) => console.warn('notify task failed', e));
   return queue;
-}
+};
 
-export const handleAction = (actionId, key) => handleActionWith(actionId, key, ctx());
+export const resync = () => enqueue(async () => {
+  await recordDeliveries(repo, await adapter.presented()).catch(() => {});
+  return resyncWith(ctx());
+});
+
+export const handleAction = (actionId, key) => enqueue(() => handleActionWith(actionId, key, ctx()));
+
+// The same response can arrive twice (background task, then cold-start replay); apply it once.
+const HANDLED_KEY = 'nudge.handled_responses';
+async function firstTime(response) {
+  const n = response.notification;
+  const id = `${n?.request?.identifier}|${response.actionIdentifier}|${n?.date}`;
+  const seen = JSON.parse((await AsyncStorage.getItem(HANDLED_KEY)) || '[]');
+  if (seen.includes(id)) return false;
+  await AsyncStorage.setItem(HANDLED_KEY, JSON.stringify([...seen, id].slice(-100)));
+  return true;
+}
 
 export const capability = () => adapter.capability();
 
@@ -41,6 +56,7 @@ export async function handleResponse(response, { onOpenAdd } = {}) {
   const { actionIdentifier } = response;
   const key = response.notification?.request?.content?.data?.key;
   if (!key) return;
+  if (!(await firstTime(response))) return;
   if (ACTION_IDS.has(actionIdentifier)) {
     await handleAction(actionIdentifier, key);
   } else if (key.startsWith('plan:')) {

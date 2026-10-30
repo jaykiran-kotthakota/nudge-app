@@ -26,9 +26,17 @@ export async function resync({ repo, adapter, now = new Date(), zone }) {
 
   const stale = pending.filter((k) => !wantedKeys.has(k));
   const fresh = wanted.filter((a) => !pendingKeys.has(a.key));
-  for (const k of stale) await adapter.cancel(k);
-  for (const a of fresh) await adapter.schedule(a);
-  return { scheduled: fresh.length, cancelled: stale.length };
+  // One OS rejection (e.g. Android's per-app alarm limit) must not stop the rest from being queued.
+  let failed = 0;
+  for (const k of stale) await adapter.cancel(k).catch(() => {});
+  for (const a of fresh) {
+    try {
+      await adapter.schedule(a);
+    } catch (e) {
+      failed++;
+    }
+  }
+  return { scheduled: fresh.length - failed, cancelled: stale.length, failed };
 }
 
 export const recordDeliveries = (repo, entries) => repo.logDeliveries(entries);
