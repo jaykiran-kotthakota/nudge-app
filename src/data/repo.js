@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { DEFAULT_SETTINGS } from '../core/settings';
 
 const REMINDERS = 'nudge.reminders';
 const DELIVERIES = 'nudge.deliveries';
@@ -7,12 +8,7 @@ const MAX_DELIVERIES = 500;
 // A reminder delivered within 2 minutes of its scheduled time counts as on time.
 const ON_TIME_MS = 2 * 60000;
 
-export const DEFAULT_SETTINGS = {
-  digestTime: '08:30',
-  planTomorrowTime: '21:00',
-  planTomorrow: true,
-  defaultNag: true,
-};
+export { DEFAULT_SETTINGS };
 
 
 // Foreground UI, background tasks and notification actions all write here; serialize read-modify-write.
