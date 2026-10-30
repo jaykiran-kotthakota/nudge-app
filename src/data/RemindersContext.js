@@ -4,6 +4,7 @@ import { repo } from './repo';
 import { makeReminder, deviceTz } from '../core/model';
 import { groupReminders, currentOccurrenceKey } from '../core/selectors';
 import { resync, handleAction, capability } from '../notify';
+import { startCloudSync } from '../sync';
 
 const RemindersContext = createContext(null);
 export const useReminders = () => useContext(RemindersContext);
@@ -23,6 +24,11 @@ export function RemindersProvider({ children }) {
     setNow(new Date());
     capability().then(setCaps).catch(() => {});
   }, []);
+
+  // Cloud sync is optional: without Firebase config or network the app stays local-only.
+  useEffect(() => {
+    startCloudSync({ repo, onChange: () => refresh().then(resync) }).catch(() => {});
+  }, [refresh]);
 
   // Every foreground: reload, refill the OS queue, and re-check reliability (settings may have changed).
   useEffect(() => {
