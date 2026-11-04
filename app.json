@@ -52,6 +52,12 @@
       "expo-asset",
       "@react-native-google-signin/google-signin"
     ],
-    "scheme": "nudge"
+    "scheme": "nudge",
+    "extra": {
+      "eas": {
+        "projectId": "8efdb487-439e-4e31-b965-63782666559b"
+      }
+    },
+    "owner": "jaykiran-kotthakota"
   }
 }
