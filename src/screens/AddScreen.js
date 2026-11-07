@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { View, Text, TextInput, Pressable, StyleSheet, KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
+import { View, Text, TextInput, Pressable, StyleSheet, KeyboardAvoidingView, Platform, ScrollView, Alert } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -37,13 +37,17 @@ function Section({ label, children, footer }) {
 export default function AddScreen({ navigation, route }) {
   const { colors, fonts } = useTheme();
   const insets = useSafeAreaInsets();
-  const { save, settings } = useReminders();
-  const [text, setText] = useState(route?.params?.prefill || '');
-  const [priority, setPriority] = useState(null);
-  const [nag, setNag] = useState(settings?.defaultNag ?? true);
-  const [picks, setPicks] = useState({});
-  const [repeatMode, setRepeatMode] = useState(null); // null = custom picker closed
-  const [customRepeat, setCustomRepeat] = useState(null);
+  const { save, remove, reminders = [], settings } = useReminders();
+  // Edit mode: start from the stored reminder; its date/time/repeat become explicit picks.
+  const existing = route?.params?.id ? reminders.find((r) => r.id === route.params.id) : null;
+  const [text, setText] = useState(existing ? existing.title : route?.params?.prefill || '');
+  const [priority, setPriority] = useState(existing ? existing.priority : null);
+  const [nag, setNag] = useState(existing ? existing.nag : settings?.defaultNag ?? true);
+  const [picks, setPicks] = useState(existing?.dueLocal
+    ? { ...(existing.recurrence ? {} : { date: existing.dueLocal.slice(0, 10) }), time: existing.dueLocal.slice(11) }
+    : {});
+  const [repeatMode, setRepeatMode] = useState(existing?.recurrence ? 'weekdays' : null); // null = custom picker closed
+  const [customRepeat, setCustomRepeat] = useState(existing?.recurrence || null);
   const [error, setError] = useState(null);
   const [saving, setSaving] = useState(false);
 
@@ -77,7 +81,9 @@ export default function AddScreen({ navigation, route }) {
     }
     setSaving(true);
     try {
-      await save({ title: parsed.title, dueLocal: parsed.dueLocal, recurrence: parsed.recurrence, priority: effectivePriority, nag, tz: deviceTz() });
+      const fields = { title: parsed.title, dueLocal: parsed.dueLocal, recurrence: parsed.recurrence, priority: effectivePriority, nag, tz: deviceTz() };
+      // Editing keeps id, completions and streak history; a changed time clears any snooze.
+      await save(existing ? { ...existing, ...fields, snoozedUntil: undefined } : fields);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       navigation.goBack();
     } catch (e) {
@@ -87,13 +93,28 @@ export default function AddScreen({ navigation, route }) {
     }
   };
 
+  const confirmDelete = () => {
+    const go = async () => {
+      await remove(existing.id);
+      navigation.popToTop?.() ?? navigation.goBack();
+    };
+    if (Platform.OS === 'web') {
+      if (window.confirm(`Delete "${existing.title}"? Its streak history is deleted too.`)) go();
+      return;
+    }
+    Alert.alert('Delete reminder?', `"${existing.title}" and its streak history will be deleted.`, [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Delete', style: 'destructive', onPress: go },
+    ]);
+  };
+
   const recurrence = describeRecurrence(parsed.recurrence);
 
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: colors.bg }}>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.wrap, { paddingTop: Platform.OS === 'android' ? insets.top + 12 : 20 }]}>
         <View style={styles.header}>
-          <Text style={{ flex: 1, fontFamily: fonts.serif, fontSize: 28, lineHeight: 34, color: colors.text }}>New reminder</Text>
+          <Text style={{ flex: 1, fontFamily: fonts.serif, fontSize: 28, lineHeight: 34, color: colors.text }}>{existing ? 'Edit reminder' : 'New reminder'}</Text>
           <Pressable accessibilityLabel="Close" onPress={() => navigation.goBack()} hitSlop={12}>
             <Ionicons name="close" size={26} color={colors.textMuted} />
           </Pressable>
@@ -160,7 +181,12 @@ export default function AddScreen({ navigation, route }) {
         </Section>
 
         <View style={{ marginTop: 'auto', paddingTop: 24, paddingBottom: insets.bottom + 16 }}>
-          <Button label={saving ? 'Saving…' : 'Save'} onPress={onSave} disabled={saving} />
+          <Button label={saving ? 'Saving…' : existing ? 'Save changes' : 'Save'} onPress={onSave} disabled={saving} />
+          {existing ? (
+            <Pressable accessibilityRole="button" onPress={confirmDelete} style={{ alignItems: 'center', paddingVertical: 14 }}>
+              <Text style={{ fontFamily: fonts.sansSemi, fontSize: 15, color: colors.danger }}>Delete reminder</Text>
+            </Pressable>
+          ) : null}
         </View>
       </ScrollView>
     </KeyboardAvoidingView>

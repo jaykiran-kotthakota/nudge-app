@@ -28,6 +28,7 @@ function Last7({ habit, now }) {
 export default function HabitsScreen({ navigation }) {
   const { colors, fonts } = useTheme();
   const { reminders, now, complete, remove } = useReminders();
+  const open = (r) => navigation.navigate(r.recurrence ? 'Habit' : 'Add', { id: r.id });
   const zone = deviceTz();
   const habits = reminders.filter((r) => r.recurrence && r.status !== 'done');
   const today = localString(now, zone).slice(0, 10);
@@ -42,6 +43,7 @@ export default function HabitsScreen({ navigation }) {
         return (
           <View key={h.id} style={{ marginBottom: 6 }}>
             <TaskRow
+              onOpen={open}
               item={{ ...h, at: occ }}
               done={doneToday}
               onComplete={complete}

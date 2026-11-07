@@ -2,7 +2,9 @@ import React from 'react';
 import { render, fireEvent } from '@testing-library/react-native';
 
 const mockSave = jest.fn(async (r) => r);
-jest.mock('../../data/RemindersContext', () => ({ useReminders: () => ({ save: mockSave, settings: { defaultNag: true } }) }));
+const mockRemove = jest.fn(async () => {});
+const mockExisting = { id: 'r1', title: 'Gym', dueLocal: '2026-11-09T07:00', tz: 'UTC', tzMode: 'floating', recurrence: { freq: 'weekly', interval: 1, byWeekday: [1, 3] }, priority: 'high', nag: false, status: 'open', completions: [] };
+jest.mock('../../data/RemindersContext', () => ({ useReminders: () => ({ save: mockSave, remove: mockRemove, reminders: [mockExisting], settings: { defaultNag: true } }) }));
 import AddScreen from '../AddScreen';
 
 beforeAll(() => jest.useFakeTimers({ now: new Date('2026-10-30T12:00:00Z') }));
@@ -92,4 +94,20 @@ test('saving with no text shows a specific inline error', async () => {
 test('fields are grouped into What / When / Repeat / Alerts', async () => {
   const { getByText } = await render(<AddScreen navigation={nav} route={{ params: {} }} />);
   ['What', 'When', 'Repeat', 'Alerts'].forEach((label) => expect(getByText(label)).toBeTruthy());
+});
+
+
+test('edit mode: opens pre-filled and saves back to the same reminder', async () => {
+  mockSave.mockClear();
+  const { getByText, getByDisplayValue } = await render(<AddScreen navigation={nav} route={{ params: { id: 'r1' } }} />);
+  expect(getByText('Edit reminder')).toBeTruthy();
+  expect(getByDisplayValue('Gym')).toBeTruthy();
+  expect(getByText('Every Mon, Wed')).toBeTruthy();
+  await fireEvent.press(getByText('Save changes'));
+  expect(mockSave).toHaveBeenCalledWith(expect.objectContaining({ id: 'r1', title: 'Gym', priority: 'high', nag: false, dueLocal: expect.stringMatching(/T07:00$/), recurrence: { freq: 'weekly', interval: 1, byWeekday: [1, 3] }, completions: [] }));
+});
+
+test('edit mode: delete is a secondary action', async () => {
+  const { getByText } = await render(<AddScreen navigation={nav} route={{ params: { id: 'r1' } }} />);
+  expect(getByText('Delete reminder')).toBeTruthy();
 });

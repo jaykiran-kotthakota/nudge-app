@@ -86,6 +86,8 @@ export default function TodayScreen({ navigation }) {
   const { colors, fonts } = useTheme();
   const { reminders, groups, caps, now, complete, snooze, remove, undo } = useReminders();
   const [lastDone, setLastDone] = useState(null);
+  const open = (r) => navigation.navigate(r.recurrence ? 'Habit' : 'Add', { id: r.id });
+
 
   useEffect(() => {
     if (!lastDone) return undefined;
@@ -115,14 +117,14 @@ export default function TodayScreen({ navigation }) {
         {overdue.length ? (
           <>
             <SectionLabel right={`${overdue.length}`}>Overdue</SectionLabel>
-            {overdue.map((r) => <TaskRow key={r.id} item={r} overdue onComplete={onComplete} onSnooze={(x) => snooze(x)} onDelete={(x) => remove(x.id)} />)}
+            {overdue.map((r) => <TaskRow onOpen={open} key={r.id} item={r} overdue onComplete={onComplete} onSnooze={(x) => snooze(x)} onDelete={(x) => remove(x.id)} />)}
           </>
         ) : null}
 
         {today.length ? (
           <>
             <SectionLabel right={`${today.length}`}>Today</SectionLabel>
-            {today.map((r) => <TaskRow key={r.id} item={r} onComplete={onComplete} onSnooze={(x) => snooze(x)} onDelete={(x) => remove(x.id)} />)}
+            {today.map((r) => <TaskRow onOpen={open} key={r.id} item={r} onComplete={onComplete} onSnooze={(x) => snooze(x)} onDelete={(x) => remove(x.id)} />)}
           </>
         ) : null}
 
@@ -144,14 +146,14 @@ export default function TodayScreen({ navigation }) {
         {someday.length ? (
           <>
             <SectionLabel right={`${someday.length}`}>Someday</SectionLabel>
-            {someday.map((r) => <TaskRow key={r.id} item={r} onComplete={onComplete} onDelete={(x) => remove(x.id)} />)}
+            {someday.map((r) => <TaskRow onOpen={open} key={r.id} item={r} onComplete={onComplete} onDelete={(x) => remove(x.id)} />)}
           </>
         ) : null}
 
         {doneToday.length ? (
           <>
             <SectionLabel right={`${doneToday.length}`}>Done today</SectionLabel>
-            {doneToday.map((r) => <TaskRow key={`done-${r.id}`} item={r} done />)}
+            {doneToday.map((r) => <TaskRow onOpen={open} key={`done-${r.id}`} item={r} done />)}
           </>
         ) : null}
       </Screen>

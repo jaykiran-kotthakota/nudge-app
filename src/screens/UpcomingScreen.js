@@ -8,7 +8,9 @@ import TaskRow from '../components/TaskRow';
 
 const DAY = 86400000;
 
-export default function UpcomingScreen() {
+export default function UpcomingScreen({ navigation }) {
+  const open = (r) => navigation.navigate(r.recurrence ? 'Habit' : 'Add', { id: r.id });
+
   const { colors, fonts } = useTheme();
   const { groups, now, complete, snooze, remove } = useReminders();
   const until = new Date(now.getTime() + 14 * DAY).toISOString().slice(0, 10);
@@ -26,7 +28,7 @@ export default function UpcomingScreen() {
       {days.length ? days.map(([day, items]) => (
         <React.Fragment key={day}>
           <SectionLabel right={`${items.length}`}>{heading(day)}</SectionLabel>
-          {items.map((r) => <TaskRow key={r.id} item={r} onComplete={complete} onSnooze={(x) => snooze(x)} onDelete={(x) => remove(x.id)} />)}
+          {items.map((r) => <TaskRow onOpen={open} key={r.id} item={r} onComplete={complete} onSnooze={(x) => snooze(x)} onDelete={(x) => remove(x.id)} />)}
         </React.Fragment>
       )) : (
         <Card>

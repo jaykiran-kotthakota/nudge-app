@@ -22,7 +22,7 @@ function confirmDelete(title, onConfirm) {
  * One reminder. Tap the circle to complete (haptic + check pop + strike-through),
  * the clock to snooze an hour, long-press to delete.
  */
-export default function TaskRow({ item, done, overdue, onComplete, onSnooze, onDelete, extra }) {
+export default function TaskRow({ item, done, overdue, onComplete, onSnooze, onDelete, onOpen, extra }) {
   const { colors, fonts } = useTheme();
   const scale = useRef(new Animated.Value(1)).current;
   const fade = useRef(new Animated.Value(1)).current;
@@ -48,6 +48,8 @@ export default function TaskRow({ item, done, overdue, onComplete, onSnooze, onD
   return (
     <Animated.View style={{ opacity: fade }}>
       <Pressable
+        accessibilityHint={onOpen ? (item.recurrence ? 'Opens the habit tracker' : 'Opens the reminder to edit') : undefined}
+        onPress={onOpen ? () => onOpen(item) : undefined}
         onLongPress={onDelete ? () => confirmDelete(item.title, () => onDelete(item)) : undefined}
         style={[styles.row, { backgroundColor: colors.surface, borderColor: colors.border }]}
       >
