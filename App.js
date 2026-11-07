@@ -18,6 +18,8 @@ import AddScreen from './src/screens/AddScreen';
 import ReliabilityScreen from './src/screens/ReliabilityScreen';
 import { ThemeProvider, useTheme } from './src/theme/ThemeContext';
 import { fontAssets, fonts } from './src/theme/fonts';
+import PillTabBar from './src/components/PillTabBar';
+import { UpdateProvider } from './src/components/UpdateProvider';
 import { RemindersProvider, useReminders } from './src/data/RemindersContext';
 import { initNotifications, handleResponse } from './src/notify';
 import { registerBackgroundTasks } from './src/notify/background';
@@ -82,43 +84,10 @@ function openAdd(state, navigation) {
   navigation.navigate('Add', from === 'Habits' ? { prefill: 'every day ' } : undefined);
 }
 
-const AddButton = ({ onPress }) => {
-  const { colors } = useTheme();
-  return (
-    <Pressable accessibilityLabel="Add reminder" onPress={onPress} style={({ pressed }) => [styles.addBtn, { backgroundColor: colors.primary }, pressed && { opacity: 0.85 }]}>
-      <Ionicons name="add" size={30} color={colors.onPrimary} />
-    </Pressable>
-  );
-};
 
-const MobileBottomTabs = ({ state, navigation }) => {
-  const { colors } = useTheme();
-  const insets = useSafeAreaInsets();
-  const onPress = useTabPress(state, navigation);
-
-  const renderTab = (route, index) => {
-    const isFocused = state.index === index;
-    const tab = TABS[route.name];
-    return (
-      <Pressable key={route.key} onPress={() => onPress(route, index)} style={styles.tabItem}>
-        <Ionicons name={isFocused ? tab.active : tab.inactive} size={24} color={isFocused ? colors.text : colors.textMuted} />
-        <Text style={[styles.tabLabel, { color: isFocused ? colors.text : colors.textMuted, fontFamily: isFocused ? fonts.sansSemi : fonts.sans }]}>
-          {tab.label}
-        </Text>
-      </Pressable>
-    );
-  };
-
-  return (
-    <View style={[styles.tabBar, { backgroundColor: colors.bg, borderTopColor: colors.border, paddingBottom: Math.max(insets.bottom, 10) }]}>
-      {state.routes.slice(0, 2).map((r, i) => renderTab(r, i))}
-      <View style={styles.tabItem}>
-        <AddButton onPress={() => openAdd(state, navigation)} />
-      </View>
-      {state.routes.slice(2).map((r, i) => renderTab(r, i + 2))}
-    </View>
-  );
-};
+const MobileBottomTabs = ({ state, navigation }) => (
+  <PillTabBar state={state} navigation={navigation} tabs={TABS} onAdd={() => openAdd(state, navigation)} addLabel="Add reminder" />
+);
 
 const WebSidebar = ({ state, navigation }) => {
   const { colors } = useTheme();
@@ -210,7 +179,9 @@ export default function App() {
     <SafeAreaProvider>
       <ThemeProvider>
         <RemindersProvider>
-          <RootApp />
+          <UpdateProvider appKey="nudge">
+            <RootApp />
+          </UpdateProvider>
         </RemindersProvider>
       </ThemeProvider>
     </SafeAreaProvider>
@@ -219,10 +190,6 @@ export default function App() {
 
 const styles = StyleSheet.create({
   webContainer: { flex: 1, width: '100%' },
-  tabBar: { flexDirection: 'row', alignItems: 'center', borderTopWidth: 1, paddingTop: 10 },
-  tabItem: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  tabLabel: { fontSize: 12, marginTop: 4 },
-  addBtn: { width: 56, height: 56, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   sidebar: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 250, borderRightWidth: 1, paddingVertical: 32, paddingHorizontal: 20, gap: 6 },
   sidebarTitle: { fontFamily: fonts.serif, fontSize: 28, marginBottom: 32, paddingHorizontal: 12 },
   sidebarLink: { flexDirection: 'row', alignItems: 'center', paddingVertical: 12, paddingHorizontal: 12, borderRadius: 14, borderWidth: 1, borderColor: 'transparent' },

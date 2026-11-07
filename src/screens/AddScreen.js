@@ -6,18 +6,33 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../theme/ThemeContext';
 import { useReminders } from '../data/RemindersContext';
 import { parseQuickAdd, withRecurrence } from '../core/parse';
+import { applyWhen } from '../core/when';
 import { deviceTz } from '../core/model';
 import { formatDue, describeRecurrence } from '../core/selectors';
-import { Chip, Button } from '../components/ui';
+import { describeError } from '../utils/errors';
+import { Chip, Button, Card } from '../components/ui';
 import RepeatPicker, { DEFAULTS as REPEAT_DEFAULTS } from '../components/RepeatPicker';
+import WhenPicker from '../components/WhenPicker';
 
-const QUICK_TIMES = ['in 1 hour', 'tonight 8pm', 'tomorrow 9am', 'every day 9am', 'every week', 'every month'];
+const QUICK_TIMES = ['in 1 hour', 'tonight 8pm', 'tomorrow 9am'];
+const QUICK_REPEATS = ['every day', 'every week', 'every month'];
 const IDEAS = ['Drink water every day 11am', 'Call mom sunday 6pm', 'Pay rent on 1st !high', 'Stretch in 20 min'];
 const PRIORITIES = [
   { id: 'low', label: 'Low-key', icon: 'leaf-outline' },
   { id: 'normal', label: 'Normal', icon: 'ellipse-outline' },
   { id: 'high', label: 'Important', icon: 'flame-outline' },
 ];
+
+function Section({ label, children, footer }) {
+  const { colors, fonts } = useTheme();
+  return (
+    <View style={{ marginTop: 18 }}>
+      <Text style={{ fontFamily: fonts.sansSemi, fontSize: 13, color: colors.textMuted, marginBottom: 8 }}>{label}</Text>
+      <Card style={{ padding: 14 }}>{children}</Card>
+      {footer}
+    </View>
+  );
+}
 
 export default function AddScreen({ navigation, route }) {
   const { colors, fonts } = useTheme();
@@ -26,15 +41,19 @@ export default function AddScreen({ navigation, route }) {
   const [text, setText] = useState(route?.params?.prefill || '');
   const [priority, setPriority] = useState(null);
   const [nag, setNag] = useState(settings?.defaultNag ?? true);
-
-  const [repeatMode, setRepeatMode] = useState(null); // null = picker closed
+  const [picks, setPicks] = useState({});
+  const [repeatMode, setRepeatMode] = useState(null); // null = custom picker closed
   const [customRepeat, setCustomRepeat] = useState(null);
+  const [error, setError] = useState(null);
+  const [saving, setSaving] = useState(false);
 
-  // A repeat picked in the UI wins over one typed in the text.
-  const parsed = useMemo(
-    () => withRecurrence(parseQuickAdd(text, new Date(), deviceTz()), customRepeat, new Date(), deviceTz()),
-    [text, customRepeat],
-  );
+  // Precedence: picked date/time > picked repeat > typed text.
+  const parsed = useMemo(() => {
+    const now = new Date();
+    const typed = withRecurrence(parseQuickAdd(text, now, deviceTz()), customRepeat, now, deviceTz());
+    return applyWhen(typed, picks, now, deviceTz());
+  }, [text, customRepeat, picks]);
+
   const openRepeat = () => {
     if (repeatMode) {
       setRepeatMode(null);
@@ -48,22 +67,24 @@ export default function AddScreen({ navigation, route }) {
     setCustomRepeat(REPEAT_DEFAULTS[m]);
   };
   const effectivePriority = priority || parsed.priority;
-  const canSave = text.trim().length > 0;
-
+  const hasText = text.trim().length > 0;
   const append = (s) => setText((t) => `${t.trim()} ${s}`.trim() + ' ');
 
   const onSave = async () => {
-    if (!canSave) return;
-    await save({
-      title: parsed.title,
-      dueLocal: parsed.dueLocal,
-      recurrence: parsed.recurrence,
-      priority: effectivePriority,
-      nag,
-      tz: deviceTz(),
-    });
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-    navigation.goBack();
+    if (!hasText) {
+      setError('Type what you want to be reminded about.');
+      return;
+    }
+    setSaving(true);
+    try {
+      await save({ title: parsed.title, dueLocal: parsed.dueLocal, recurrence: parsed.recurrence, priority: effectivePriority, nag, tz: deviceTz() });
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      navigation.goBack();
+    } catch (e) {
+      setError(describeError(e, 'Saving the reminder'));
+    } finally {
+      setSaving(false);
+    }
   };
 
   const recurrence = describeRecurrence(parsed.recurrence);
@@ -72,76 +93,74 @@ export default function AddScreen({ navigation, route }) {
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: colors.bg }}>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.wrap, { paddingTop: Platform.OS === 'android' ? insets.top + 12 : 20 }]}>
         <View style={styles.header}>
+          <Text style={{ flex: 1, fontFamily: fonts.serif, fontSize: 28, lineHeight: 34, color: colors.text }}>New reminder</Text>
           <Pressable accessibilityLabel="Close" onPress={() => navigation.goBack()} hitSlop={12}>
             <Ionicons name="close" size={26} color={colors.textMuted} />
           </Pressable>
         </View>
 
-        <Text style={{ fontFamily: fonts.serif, fontSize: 30, lineHeight: 36, color: colors.text, marginBottom: 18 }}>
-          What should I nudge you about?
-        </Text>
-
-        <TextInput
-          autoFocus
-          value={text}
-          onChangeText={setText}
-          onSubmitEditing={onSave}
-          returnKeyType="done"
-          placeholder="Call mom tomorrow 7pm"
-          placeholderTextColor={colors.textFaint}
-          style={[styles.input, { fontFamily: fonts.sans, color: colors.text, backgroundColor: colors.surface, borderColor: colors.border }]}
-        />
-
-        {canSave ? (
-          <View style={styles.row}>
-            <Chip tone="primary" icon={<Ionicons name="alarm-outline" size={14} color={colors.primary} />} label={parsed.dueLocal ? formatDue(parsed.dueLocal) : 'No time — goes to Someday'} />
-            {recurrence ? <Chip tone="primary" icon={<Ionicons name="repeat" size={14} color={colors.primary} />} label={recurrence} /> : null}
-          </View>
-        ) : (
-          <View style={{ marginTop: 18 }}>
-            <Text style={[styles.hint, { color: colors.textMuted, fontFamily: fonts.sans }]}>Try one of these</Text>
+        <Section label="What">
+          <TextInput
+            autoFocus
+            value={text}
+            onChangeText={(t) => { setText(t); if (error) setError(null); }}
+            onSubmitEditing={onSave}
+            returnKeyType="done"
+            placeholder="Call mom tomorrow 7pm"
+            placeholderTextColor={colors.textFaint}
+            style={[styles.input, { fontFamily: fonts.sans, color: colors.text, borderColor: error ? colors.danger : colors.border }]}
+          />
+          {error ? <Text style={{ fontFamily: fonts.sans, fontSize: 13, color: colors.danger, marginTop: 8 }}>{error}</Text> : null}
+          {hasText ? (
+            <View style={styles.row}>
+              <Chip tone="primary" icon={<Ionicons name="alarm-outline" size={14} color={colors.primary} />} label={parsed.dueLocal ? formatDue(parsed.dueLocal) : 'No time — goes to Someday'} />
+              {recurrence ? <Chip tone="primary" icon={<Ionicons name="repeat" size={14} color={colors.primary} />} label={recurrence} /> : null}
+            </View>
+          ) : (
             <View style={styles.row}>
               {IDEAS.map((idea) => <Chip key={idea} label={idea} onPress={() => setText(idea)} />)}
             </View>
+          )}
+        </Section>
+
+        <Section label="When">
+          <WhenPicker picks={picks} onChange={setPicks} />
+          <View style={styles.row}>
+            {QUICK_TIMES.map((t) => <Chip key={t} label={t} onPress={() => { setPicks({}); append(t); }} />)}
           </View>
-        )}
+        </Section>
 
-        <Text style={[styles.hint, { color: colors.textMuted, fontFamily: fonts.sans }]}>When</Text>
-        <View style={styles.row}>
-          {QUICK_TIMES.map((t) => <Chip key={t} label={t} onPress={() => append(t)} />)}
-          <Chip
-            label="Custom repeat"
-            active={!!repeatMode}
-            icon={<Ionicons name="options-outline" size={14} color={repeatMode ? colors.onInk : colors.text} />}
-            onPress={openRepeat}
-          />
-        </View>
-        {repeatMode ? <RepeatPicker mode={repeatMode} value={customRepeat} onMode={changeMode} onChange={setCustomRepeat} /> : null}
+        <Section label="Repeat">
+          <View style={[styles.row, { marginTop: 0 }]}>
+            {QUICK_REPEATS.map((t) => <Chip key={t} label={t} onPress={() => append(t)} />)}
+            <Chip label="Custom repeat" active={!!repeatMode} icon={<Ionicons name="options-outline" size={14} color={repeatMode ? colors.onInk : colors.text} />} onPress={openRepeat} />
+          </View>
+          {repeatMode ? <RepeatPicker mode={repeatMode} value={customRepeat} onMode={changeMode} onChange={setCustomRepeat} /> : null}
+        </Section>
 
-        <Text style={[styles.hint, { color: colors.textMuted, fontFamily: fonts.sans }]}>How loud</Text>
-        <View style={styles.row}>
-          {PRIORITIES.map((p) => (
-            <Chip
-              key={p.id}
-              active={effectivePriority === p.id}
-              label={p.label}
-              icon={<Ionicons name={p.icon} size={14} color={effectivePriority === p.id ? colors.onInk : colors.text} />}
-              onPress={() => setPriority(p.id)}
-            />
-          ))}
-          <Chip
-            active={nag}
-            label={nag ? 'Nag until done' : 'Remind once'}
-            icon={<Ionicons name={nag ? 'notifications' : 'notifications-outline'} size={14} color={nag ? colors.onInk : colors.text} />}
-            onPress={() => setNag((n) => !n)}
-          />
-        </View>
-        {effectivePriority === 'low' ? (
-          <Text style={[styles.note, { color: colors.textFaint, fontFamily: fonts.sans }]}>Low-key items skip individual pings and arrive in your morning digest.</Text>
-        ) : null}
+        <Section
+          label="Alerts"
+          footer={effectivePriority === 'low' ? (
+            <Text style={[styles.note, { color: colors.textMuted, fontFamily: fonts.sans }]}>Low-key items skip individual pings and arrive in your morning digest.</Text>
+          ) : null}
+        >
+          <View style={[styles.row, { marginTop: 0 }]}>
+            {PRIORITIES.map((p) => (
+              <Chip key={p.id} active={effectivePriority === p.id} label={p.label} icon={<Ionicons name={p.icon} size={14} color={effectivePriority === p.id ? colors.onInk : colors.text} />} onPress={() => setPriority(p.id)} />
+            ))}
+          </View>
+          <View style={[styles.divider, { backgroundColor: colors.border }]} />
+          <Pressable accessibilityRole="switch" accessibilityState={{ checked: nag }} onPress={() => setNag((n) => !n)} style={styles.toggle}>
+            <Ionicons name={nag ? 'notifications' : 'notifications-outline'} size={20} color={nag ? colors.primary : colors.textMuted} />
+            <View style={{ flex: 1 }}>
+              <Text style={{ fontFamily: fonts.sansMedium, fontSize: 15, color: colors.text }}>{nag ? 'Nag until done' : 'Remind once'}</Text>
+              <Text style={{ fontFamily: fonts.sans, fontSize: 13, color: colors.textMuted }}>{nag ? 'Repeats at 1, 5, 15, 30 min, then 1, 2, 4 h' : 'One notification, no repeats'}</Text>
+            </View>
+          </Pressable>
+        </Section>
 
         <View style={{ marginTop: 'auto', paddingTop: 24, paddingBottom: insets.bottom + 16 }}>
-          <Button label="Save" onPress={onSave} disabled={!canSave} />
+          <Button label={saving ? 'Saving…' : 'Save'} onPress={onSave} disabled={saving} />
         </View>
       </ScrollView>
     </KeyboardAvoidingView>
@@ -150,9 +169,10 @@ export default function AddScreen({ navigation, route }) {
 
 const styles = StyleSheet.create({
   wrap: { flexGrow: 1, paddingHorizontal: 20, width: '100%', maxWidth: 640, alignSelf: 'center' },
-  header: { flexDirection: 'row', justifyContent: 'flex-end', marginBottom: 8 },
-  input: { fontSize: 18, borderWidth: 1, borderRadius: 16, paddingHorizontal: 16, paddingVertical: 16 },
+  header: { flexDirection: 'row', alignItems: 'center', marginBottom: 4 },
+  input: { fontSize: 17, borderWidth: 1, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 14 },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 },
-  hint: { fontSize: 13, marginTop: 22 },
-  note: { fontSize: 13, marginTop: 10, lineHeight: 18 },
+  note: { fontSize: 13, marginTop: 8, lineHeight: 18 },
+  divider: { height: StyleSheet.hairlineWidth, marginVertical: 12 },
+  toggle: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44 },
 });

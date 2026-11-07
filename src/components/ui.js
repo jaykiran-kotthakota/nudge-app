@@ -2,6 +2,7 @@ import React from 'react';
 import { View, Text, ScrollView, Pressable, StyleSheet, Platform } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../theme/ThemeContext';
+import { pillClearance } from './PillTabBar';
 
 // Scrollable page with FinTrack's generous gutters; content is capped for wide web screens.
 export function Screen({ children, scroll = true }) {
@@ -9,7 +10,7 @@ export function Screen({ children, scroll = true }) {
   const insets = useSafeAreaInsets();
   const inner = <View style={[styles.inner, { paddingTop: insets.top + 20 }]}>{children}</View>;
   return scroll
-    ? <ScrollView style={{ backgroundColor: colors.bg }} contentContainerStyle={{ paddingBottom: 48, flexGrow: 1, width: '100%' }}>{inner}</ScrollView>
+    ? <ScrollView style={{ backgroundColor: colors.bg }} contentContainerStyle={{ paddingBottom: pillClearance(insets), flexGrow: 1, width: '100%' }}>{inner}</ScrollView>
     : <View style={{ flex: 1, backgroundColor: colors.bg }}>{inner}</View>;
 }
 

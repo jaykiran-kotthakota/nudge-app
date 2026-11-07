@@ -70,3 +70,26 @@ test('custom repeat: every N days stepper', async () => {
   await fireEvent.press(getByLabelText('Increase days'));
   expect(getByText('Every 3 days')).toBeTruthy();
 });
+
+test('time picker sets the time without typing it', async () => {
+  mockSave.mockClear();
+  const { getByPlaceholderText, getByText, getByLabelText } = await render(<AddScreen navigation={nav} route={{ params: {} }} />);
+  await fireEvent.changeText(getByPlaceholderText('Call mom tomorrow 7pm'), 'drink water every day');
+  await fireEvent.press(getByLabelText('Pick time'));
+  expect(getByText('6:30 PM')).toBeTruthy();
+  await fireEvent.press(getByText('Save'));
+  expect(mockSave).toHaveBeenCalledWith(expect.objectContaining({ title: 'drink water', recurrence: { freq: 'daily', interval: 1 }, dueLocal: expect.stringMatching(/T18:30$/) }));
+});
+
+test('saving with no text shows a specific inline error', async () => {
+  mockSave.mockClear();
+  const { getByText } = await render(<AddScreen navigation={nav} route={{ params: {} }} />);
+  await fireEvent.press(getByText('Save'));
+  expect(getByText('Type what you want to be reminded about.')).toBeTruthy();
+  expect(mockSave).not.toHaveBeenCalled();
+});
+
+test('fields are grouped into What / When / Repeat / Alerts', async () => {
+  const { getByText } = await render(<AddScreen navigation={nav} route={{ params: {} }} />);
+  ['What', 'When', 'Repeat', 'Alerts'].forEach((label) => expect(getByText(label)).toBeTruthy());
+});

@@ -5,6 +5,7 @@ import { useTheme } from '../theme/ThemeContext';
 import { useReminders } from '../data/RemindersContext';
 import { signInWithGoogle, signOutGoogle, googleAccount } from '../sync/googleAuth';
 import { Card } from './ui';
+import { describeError } from '../utils/errors';
 
 const notify = (title, msg) => (Platform.OS === 'web' ? window.alert(`${title}\n\n${msg}`) : Alert.alert(title, msg));
 const confirmSignOut = () => new Promise((resolve) => {
@@ -33,7 +34,7 @@ export default function AccountCard() {
       const res = await fn();
       if (res && res.linked === false && account == null) notify('Welcome back', 'Signed in to your existing Nudge account. Reminders from this device were merged in.');
     } catch (e) {
-      if (!CANCELLED.has(String(e?.code))) notify('Sign-in failed', e?.message || 'Please try again.');
+      if (!CANCELLED.has(String(e?.code))) notify(account ? 'Sign-out failed' : 'Sign-in failed', describeError(e, account ? 'Signing out' : 'Google sign-in'));
     } finally {
       setBusy(false);
       rerender((n) => n + 1);

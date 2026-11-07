@@ -2,6 +2,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import { View, Text, Pressable, StyleSheet, Animated, Platform } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeContext';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { pillClearance } from '../components/PillTabBar';
 import { useReminders } from '../data/RemindersContext';
 import { deviceTz } from '../core/model';
 import { dayStreak, weekActivity } from '../core/selectors';
@@ -65,12 +67,13 @@ function MomentumCard({ reminders, now, doneCount, totalCount }) {
 
 function UndoToast({ item, onUndo }) {
   const { colors, fonts } = useTheme();
+  const insets = useSafeAreaInsets();
   const y = useRef(new Animated.Value(80)).current;
   useEffect(() => {
     Animated.spring(y, { toValue: 0, useNativeDriver: Platform.OS !== 'web' }).start();
   }, [y]);
   return (
-    <Animated.View style={[styles.toast, { backgroundColor: colors.ink, transform: [{ translateY: y }] }]}>
+    <Animated.View style={[styles.toast, { bottom: pillClearance(insets) - 12, backgroundColor: colors.ink, transform: [{ translateY: y }] }]}>
       <Text numberOfLines={1} style={{ flex: 1, fontFamily: fonts.sansMedium, color: colors.onInk }}>Done · {item.title}</Text>
       <Pressable onPress={onUndo} hitSlop={10}>
         <Text style={{ fontFamily: fonts.sansSemi, color: colors.accent }}>Undo</Text>
@@ -163,5 +166,5 @@ const styles = StyleSheet.create({
   dot: { width: 12, height: 12, borderRadius: 6, borderWidth: 1.5 },
   track: { height: 6, borderRadius: 4, overflow: 'hidden' },
   ideas: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  toast: { position: 'absolute', left: 16, right: 16, bottom: 16, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 14, borderRadius: 14, maxWidth: 560, alignSelf: 'center' },
+  toast: { position: 'absolute', left: 16, right: 16, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 14, borderRadius: 14, maxWidth: 560, alignSelf: 'center' },
 });

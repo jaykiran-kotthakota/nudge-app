@@ -58,7 +58,8 @@
             "extraProguardRules": "# WorkManager (expo-background-task) builds its Room database reflectively; R8 must keep it.\n-keep class * extends androidx.room.RoomDatabase { <init>(); }\n-keep class androidx.work.impl.WorkDatabase_Impl { *; }\n-keep class androidx.work.** { *; }\n"
           }
         }
-      ]
+      ],
+      "@react-native-community/datetimepicker"
     ],
     "scheme": "nudge",
     "extra": {
@@ -66,6 +67,14 @@
         "projectId": "8efdb487-439e-4e31-b965-63782666559b"
       }
     },
-    "owner": "jaykiran-kotthakota"
+    "owner": "jaykiran-kotthakota",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/8efdb487-439e-4e31-b965-63782666559b",
+      "checkAutomatically": "ON_LOAD",
+      "fallbackToCacheTimeout": 0
+    }
   }
 }

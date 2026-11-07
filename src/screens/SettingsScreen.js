@@ -5,6 +5,7 @@ import { useTheme } from '../theme/ThemeContext';
 import { useReminders } from '../data/RemindersContext';
 import { repo } from '../data/repo';
 import { atRisk } from '../components/RiskBanner';
+import UpdateCard from '../components/UpdateCard';
 import { Screen, Title, SectionLabel, Card, Chip } from '../components/ui';
 import AccountCard from '../components/AccountCard';
 
@@ -109,7 +110,10 @@ export default function SettingsScreen({ navigation }) {
         />
       </Card>
 
-      <Text style={{ fontFamily: fonts.sans, fontSize: 12, color: colors.textFaint, textAlign: 'center', marginTop: 28 }}>
+      <SectionLabel>About & updates</SectionLabel>
+      <UpdateCard />
+
+      <Text style={{ fontFamily: fonts.sans, fontSize: 13, color: colors.textMuted, textAlign: 'center', marginTop: 28 }}>
         {cloud ? 'Nudge · synced securely with your account' : 'Nudge · everything stays on this device'}
       </Text>
     </Screen>
