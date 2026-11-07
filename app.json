@@ -8,7 +8,7 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "ai.prognoslabs.nudge",
+      "bundleIdentifier": "com.jaykiran.nudge",
       "entitlements": {
         "com.apple.developer.usernotifications.time-sensitive": true
       }
@@ -20,7 +20,7 @@
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
-      "package": "ai.prognoslabs.nudge",
+      "package": "com.jaykiran.nudge",
       "permissions": [
         "android.permission.SCHEDULE_EXACT_ALARM",
         "android.permission.POST_NOTIFICATIONS",
@@ -50,7 +50,15 @@
       "expo-background-task",
       "expo-font",
       "expo-asset",
-      "@react-native-google-signin/google-signin"
+      "@react-native-google-signin/google-signin",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "extraProguardRules": "# WorkManager (expo-background-task) builds its Room database reflectively; R8 must keep it.\n-keep class * extends androidx.room.RoomDatabase { <init>(); }\n-keep class androidx.work.impl.WorkDatabase_Impl { *; }\n-keep class androidx.work.** { *; }\n"
+          }
+        }
+      ]
     ],
     "scheme": "nudge",
     "extra": {

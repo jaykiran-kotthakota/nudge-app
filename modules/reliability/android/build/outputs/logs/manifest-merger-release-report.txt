@@ -1,0 +1,16 @@
+-- Merging decision tree log ---
+manifest
+ADDED from /Users/jay/Downloads/Development/nudge-app/modules/reliability/android/build/intermediates/tmp/ProcessLibraryManifest/release/tempAndroidManifest12977249353814714104.xml:2:13-83
+INJECTED from /Users/jay/Downloads/Development/nudge-app/modules/reliability/android/build/intermediates/tmp/ProcessLibraryManifest/release/tempAndroidManifest12977249353814714104.xml:2:13-83
+	package
+		INJECTED from /Users/jay/Downloads/Development/nudge-app/modules/reliability/android/build/intermediates/tmp/ProcessLibraryManifest/release/tempAndroidManifest12977249353814714104.xml
+	xmlns:android
+		ADDED from /Users/jay/Downloads/Development/nudge-app/modules/reliability/android/build/intermediates/tmp/ProcessLibraryManifest/release/tempAndroidManifest12977249353814714104.xml:2:23-81
+uses-sdk
+INJECTED from /Users/jay/Downloads/Development/nudge-app/modules/reliability/android/build/intermediates/tmp/ProcessLibraryManifest/release/tempAndroidManifest12977249353814714104.xml reason: use-sdk injection requested
+INJECTED from /Users/jay/Downloads/Development/nudge-app/modules/reliability/android/build/intermediates/tmp/ProcessLibraryManifest/release/tempAndroidManifest12977249353814714104.xml
+INJECTED from /Users/jay/Downloads/Development/nudge-app/modules/reliability/android/build/intermediates/tmp/ProcessLibraryManifest/release/tempAndroidManifest12977249353814714104.xml
+	android:targetSdkVersion
+		INJECTED from /Users/jay/Downloads/Development/nudge-app/modules/reliability/android/build/intermediates/tmp/ProcessLibraryManifest/release/tempAndroidManifest12977249353814714104.xml
+	android:minSdkVersion
+		INJECTED from /Users/jay/Downloads/Development/nudge-app/modules/reliability/android/build/intermediates/tmp/ProcessLibraryManifest/release/tempAndroidManifest12977249353814714104.xml

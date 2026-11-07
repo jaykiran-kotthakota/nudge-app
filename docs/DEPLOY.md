@@ -32,8 +32,8 @@ The `alerts` collection-group index takes a few minutes to build after the first
 Native devices get server push only when their Reliability Check fails. This uses Expo push tokens:
 
 1. `npx eas-cli@latest init` — writes `extra.eas.projectId` into app.json.
-2. Android: Firebase console → add Android app `ai.prognoslabs.nudge` → download `google-services.json` to the repo root, set `android.googleServicesFile`, and upload the FCM V1 service-account key in EAS (`eas credentials`).
-3. iOS: add iOS app `ai.prognoslabs.nudge`, `GoogleService-Info.plist` → `ios.googleServicesFile`; EAS manages the APNs key on first `eas build -p ios`.
+2. Android: Firebase console → add Android app `com.jaykiran.nudge` → download `google-services.json` to the repo root, set `android.googleServicesFile`, and upload the FCM V1 service-account key in EAS (`eas credentials`).
+3. iOS: add iOS app `com.jaykiran.nudge`, `GoogleService-Info.plist` → `ios.googleServicesFile`; EAS manages the APNs key on first `eas build -p ios`.
 
 ## Tests
 
