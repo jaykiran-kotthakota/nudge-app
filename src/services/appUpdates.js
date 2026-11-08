@@ -8,31 +8,48 @@ import { describeError } from '../utils/errors';
 const LAST_CHECK_KEY = 'app.last_update_check';
 const DAY = 86400000;
 
+// expo-updates reports "nothing to do" situations as errors; they are normal results here.
+const QUIET_OTA = /disabled|not enabled|no update|ERR_UPDATES_DISABLED|ERR_NOT_AVAILABLE_IN_DEV_CLIENT|development/i;
+const isNetwork = (e) => /network request failed|failed to fetch|networkerror|timed? ?out|unable to resolve host/i.test(e?.message || '');
+
+async function checkOta() {
+  if (!Updates.isEnabled) return { ota: 'unsupported' };
+  try {
+    const res = await Updates.checkForUpdateAsync();
+    if (!res.isAvailable) return { ota: 'latest' };
+    await Updates.fetchUpdateAsync();
+    return { ota: 'downloaded' };
+  } catch (e) {
+    if (QUIET_OTA.test(`${e?.code || ''} ${e?.message || ''}`)) return { ota: 'latest' };
+    return { ota: 'latest', err: e };
+  }
+}
+
+async function checkApk(appKey) {
+  if (Platform.OS !== 'android') return { apk: { available: false } };
+  try {
+    const r = await fetch(RELEASES_URL, { cache: 'no-store' });
+    // Missing file, or the hosting SPA fallback serving index.html, simply means "nothing published".
+    if (!r.ok || !String(r.headers?.get?.('content-type') || '').includes('json')) return { apk: { available: false } };
+    return { apk: compareRelease((await r.json())[appKey], Application.nativeBuildVersion) };
+  } catch (e) {
+    return { apk: { available: false }, err: e };
+  }
+}
+
 /**
- * Checks both update paths:
+ * Checks both update paths independently:
  *  - ota: a newer JS bundle on this build's EAS Update channel (downloaded, applied on restart)
  *  - apk: a newer native build listed in releases.json (Android only, user downloads it)
+ * Only a real failure (e.g. offline) yields `error`, and only when neither path produced news.
  * @param {'fintrack'|'nudge'|'leaf'} appKey
- * @returns {Promise<{ ota: 'downloaded'|'latest'|'unsupported', apk: ReturnType<typeof compareRelease>, error?: string }>}
  */
 export async function checkForUpdates(appKey) {
-  const out = { ota: 'unsupported', apk: { available: false } };
-  try {
-    if (Updates.isEnabled) {
-      const res = await Updates.checkForUpdateAsync();
-      if (res.isAvailable) {
-        await Updates.fetchUpdateAsync();
-        out.ota = 'downloaded';
-      } else {
-        out.ota = 'latest';
-      }
-    }
-    if (Platform.OS === 'android') {
-      const r = await fetch(RELEASES_URL, { cache: 'no-store' });
-      if (r.ok) out.apk = compareRelease((await r.json())[appKey], Application.nativeBuildVersion);
-    }
-  } catch (e) {
-    out.error = describeError(e, 'Update check');
+  const [o, a] = await Promise.all([checkOta(), checkApk(appKey)]);
+  const out = { ota: o.ota, apk: a.apk };
+  const failure = [o.err, a.err].find(Boolean);
+  if (failure && out.ota !== 'downloaded' && !out.apk.available) {
+    out.error = isNetwork(failure) ? describeError(new TypeError('Network request failed'), 'Update check') : describeError(failure, 'Update check');
   }
   await AsyncStorage.setItem(LAST_CHECK_KEY, String(Date.now())).catch(() => {});
   return out;

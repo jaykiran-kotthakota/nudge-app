@@ -26,6 +26,8 @@ export default function UpdateCard() {
   if (status?.error) line = status.error;
   else if (apk) line = `Version ${apk.version} is available${apk.notes ? ` — ${apk.notes}` : ''}.`;
   else if (ready) line = 'An update is downloaded. Restart to use it.';
+  else if (checkedNow && status?.ota === 'unsupported' && !__DEV__) line = 'This build can’t receive over-the-air updates. Install the latest version from the download link.';
+  else if (checkedNow && status?.ota === 'unsupported') line = 'Developer build — changes arrive live from your computer.';
   else if (checkedNow) line = "You're on the latest version.";
 
   return (
