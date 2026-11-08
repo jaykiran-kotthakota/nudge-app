@@ -29,6 +29,19 @@ export default function ProfileScreen({ navigation }) {
   const [, refresh] = useState(0);
   const p = profileSummary({ user: currentUser(), displayName: settings?.displayName, reminders });
   const [name, setName] = useState(settings?.displayName || '');
+  const [savedName, setSavedName] = useState(settings?.displayName || '');
+  const [justSaved, setJustSaved] = useState(false);
+  const dirty = name.trim() !== savedName.trim();
+
+  const saveProfile = async () => {
+    try {
+      await updateSettings({ displayName: name.trim() });
+      setSavedName(name.trim());
+      setJustSaved(true);
+    } catch (e) {
+      await dialog.notify({ title: 'Couldn’t save your name', message: describeError(e, 'Saving your profile') });
+    }
+  };
 
   const run = async (fn, context) => {
     setBusy(true);
@@ -70,12 +83,23 @@ export default function ProfileScreen({ navigation }) {
         <TextInput
           accessibilityLabel="Display name"
           value={name}
-          onChangeText={setName}
-          onEndEditing={() => updateSettings({ displayName: name.trim() })}
+          onChangeText={(t) => { setName(t); setJustSaved(false); }}
+          onSubmitEditing={dirty ? saveProfile : undefined}
+          returnKeyType="done"
           placeholder={p.method === 'google' ? 'Use my Google name' : 'Your name'}
           placeholderTextColor={colors.textFaint}
           style={{ fontFamily: fonts.sans, fontSize: 16, color: colors.text, paddingVertical: 4 }}
         />
+        {dirty ? (
+          <View style={{ marginTop: 12 }}>
+            <Button label="Save changes" onPress={saveProfile} />
+          </View>
+        ) : justSaved ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 10 }}>
+            <Ionicons name="checkmark-circle" size={16} color={colors.success} />
+            <Text style={{ fontFamily: fonts.sansMedium, fontSize: 13, color: colors.success }}>Saved</Text>
+          </View>
+        ) : null}
       </Card>
 
       <Text style={[styles.label, { color: colors.textMuted, fontFamily: fonts.sansSemi }]}>Account</Text>
