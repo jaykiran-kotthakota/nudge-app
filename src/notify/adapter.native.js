@@ -21,7 +21,7 @@ export const adapter = {
         body: a.body,
         data: { key: a.key, reminderId: a.reminderId, scheduledAt: a.fireAt.toISOString() },
         categoryIdentifier: isTask ? CATEGORY : undefined,
-        sound: a.channel === 'nudge.digest' ? undefined : 'default',
+        sound: a.channel !== 'nudge.digest',
         interruptionLevel: a.channel === 'nudge.high' ? 'timeSensitive' : a.channel === 'nudge.digest' ? 'passive' : 'active',
       },
       trigger: {

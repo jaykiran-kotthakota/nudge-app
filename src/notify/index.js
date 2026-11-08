@@ -75,7 +75,8 @@ export async function initNotifications() {
       await Notifications.setNotificationChannelAsync(id, {
         name: ch.name,
         importance: Notifications.AndroidImportance[ch.importance],
-        sound: ch.importance === 'LOW' ? null : 'default',
+        // No custom sound: channels use the system notification sound ("default" means a bundled file in SDK 58).
+        sound: ch.importance === 'LOW' ? null : undefined,
         vibrationPattern: ch.importance === 'LOW' ? undefined : [0, 250, 150, 250],
       });
     }
