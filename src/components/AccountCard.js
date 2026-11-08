@@ -1,21 +1,13 @@
 import React, { useState } from 'react';
-import { View, Text, Pressable, ActivityIndicator, Platform, Alert } from 'react-native';
+import { View, Text, Pressable, ActivityIndicator } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeContext';
 import { useReminders } from '../data/RemindersContext';
 import { signInWithGoogle, signOutGoogle, googleAccount } from '../sync/googleAuth';
 import { Card } from './ui';
 import { describeError } from '../utils/errors';
+import { useDialog } from './Dialog';
 
-const notify = (title, msg) => (Platform.OS === 'web' ? window.alert(`${title}\n\n${msg}`) : Alert.alert(title, msg));
-const confirmSignOut = () => new Promise((resolve) => {
-  const msg = 'Your reminders stay safe in your Google account, but will be removed from this device.';
-  if (Platform.OS === 'web') return resolve(window.confirm(`Sign out?\n\n${msg}`));
-  Alert.alert('Sign out?', msg, [
-    { text: 'Cancel', style: 'cancel', onPress: () => resolve(false) },
-    { text: 'Sign out', style: 'destructive', onPress: () => resolve(true) },
-  ]);
-});
 
 const CANCELLED = new Set(['auth/popup-closed-by-user', 'auth/cancelled-popup-request', 'cancelled', '-5', '12501', 'SIGN_IN_CANCELLED']);
 
@@ -23,6 +15,9 @@ const CANCELLED = new Set(['auth/popup-closed-by-user', 'auth/cancelled-popup-re
 export default function AccountCard() {
   const { colors, fonts } = useTheme();
   const { cloud } = useReminders();
+  const dialog = useDialog();
+  const notify = (title, message) => dialog.notify({ title, message });
+  const confirmSignOut = () => dialog.confirm({ title: 'Sign out?', message: 'Your reminders stay safe in your Google account, but will be removed from this phone.', confirmLabel: 'Sign out', destructive: true });
   const [busy, setBusy] = useState(false);
   const [, rerender] = useState(0);
   if (!cloud) return null;

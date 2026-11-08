@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { View, Text, TextInput, Pressable, StyleSheet, KeyboardAvoidingView, Platform, ScrollView, Alert } from 'react-native';
+import { View, Text, TextInput, Pressable, StyleSheet, KeyboardAvoidingView, Platform, ScrollView } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -13,6 +13,7 @@ import { describeError } from '../utils/errors';
 import { Chip, Button, Card } from '../components/ui';
 import RepeatPicker, { DEFAULTS as REPEAT_DEFAULTS } from '../components/RepeatPicker';
 import WhenPicker from '../components/WhenPicker';
+import { useDialog } from '../components/Dialog';
 
 const QUICK_TIMES = ['in 1 hour', 'tonight 8pm', 'tomorrow 9am'];
 const QUICK_REPEATS = ['every day', 'every week', 'every month'];
@@ -38,6 +39,7 @@ export default function AddScreen({ navigation, route }) {
   const { colors, fonts } = useTheme();
   const insets = useSafeAreaInsets();
   const { save, remove, reminders = [], settings } = useReminders();
+  const dialog = useDialog();
   // Edit mode: start from the stored reminder; its date/time/repeat become explicit picks.
   const existing = route?.params?.id ? reminders.find((r) => r.id === route.params.id) : null;
   const [text, setText] = useState(existing ? existing.title : route?.params?.prefill || '');
@@ -93,19 +95,16 @@ export default function AddScreen({ navigation, route }) {
     }
   };
 
-  const confirmDelete = () => {
-    const go = async () => {
-      await remove(existing.id);
-      navigation.popToTop?.() ?? navigation.goBack();
-    };
-    if (Platform.OS === 'web') {
-      if (window.confirm(`Delete "${existing.title}"? Its streak history is deleted too.`)) go();
-      return;
-    }
-    Alert.alert('Delete reminder?', `"${existing.title}" and its streak history will be deleted.`, [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Delete', style: 'destructive', onPress: go },
-    ]);
+  const confirmDelete = async () => {
+    const ok = await dialog.confirm({
+      title: 'Delete reminder?',
+      message: `"${existing.title}" and its streak history will be deleted.`,
+      confirmLabel: 'Delete',
+      destructive: true,
+    });
+    if (!ok) return;
+    await remove(existing.id);
+    navigation.popToTop?.() ?? navigation.goBack();
   };
 
   const recurrence = describeRecurrence(parsed.recurrence);

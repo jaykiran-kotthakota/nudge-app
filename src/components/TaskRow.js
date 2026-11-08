@@ -1,22 +1,13 @@
 import React, { useRef, useState } from 'react';
-import { View, Text, Pressable, Animated, StyleSheet, Platform, Alert } from 'react-native';
+import { View, Text, Pressable, Animated, StyleSheet, Platform } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useTheme } from '../theme/ThemeContext';
 import { priorityColors } from '../theme/colors';
 import { describeRecurrence, formatTime } from '../core/selectors';
 import { deviceTz } from '../core/model';
+import { useDialog } from './Dialog';
 
-function confirmDelete(title, onConfirm) {
-  if (Platform.OS === 'web') {
-    if (window.confirm(`Delete "${title}"?`)) onConfirm();
-    return;
-  }
-  Alert.alert('Delete reminder?', title, [
-    { text: 'Cancel', style: 'cancel' },
-    { text: 'Delete', style: 'destructive', onPress: onConfirm },
-  ]);
-}
 
 /**
  * One reminder. Tap the circle to complete (haptic + check pop + strike-through),
@@ -27,6 +18,11 @@ export default function TaskRow({ item, done, overdue, onComplete, onSnooze, onD
   const scale = useRef(new Animated.Value(1)).current;
   const fade = useRef(new Animated.Value(1)).current;
   const [checked, setChecked] = useState(!!done);
+  const dialog = useDialog();
+  const askDelete = async () => {
+    const ok = await dialog.confirm({ title: 'Delete reminder?', message: `"${item.title}" will be deleted.`, confirmLabel: 'Delete', destructive: true });
+    if (ok) onDelete(item);
+  };
 
   const complete = () => {
     if (checked) return;
@@ -50,7 +46,7 @@ export default function TaskRow({ item, done, overdue, onComplete, onSnooze, onD
       <Pressable
         accessibilityHint={onOpen ? (item.recurrence ? 'Opens the habit tracker' : 'Opens the reminder to edit') : undefined}
         onPress={onOpen ? () => onOpen(item) : undefined}
-        onLongPress={onDelete ? () => confirmDelete(item.title, () => onDelete(item)) : undefined}
+        onLongPress={onDelete ? askDelete : undefined}
         style={[styles.row, { backgroundColor: colors.surface, borderColor: colors.border }]}
       >
         <View style={[styles.rule, { backgroundColor: priorityColors[item.priority] || colors.primary }]} />

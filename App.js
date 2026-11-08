@@ -21,6 +21,7 @@ import { ThemeProvider, useTheme } from './src/theme/ThemeContext';
 import { fontAssets, fonts } from './src/theme/fonts';
 import PillTabBar from './src/components/PillTabBar';
 import { UpdateProvider } from './src/components/UpdateProvider';
+import { DialogProvider } from './src/components/Dialog';
 import { RemindersProvider, useReminders } from './src/data/RemindersContext';
 import { initNotifications, handleResponse } from './src/notify';
 import { registerBackgroundTasks } from './src/notify/background';
@@ -181,9 +182,11 @@ export default function App() {
     <SafeAreaProvider>
       <ThemeProvider>
         <RemindersProvider>
-          <UpdateProvider appKey="nudge">
-            <RootApp />
-          </UpdateProvider>
+          <DialogProvider>
+            <UpdateProvider appKey="nudge">
+              <RootApp />
+            </UpdateProvider>
+          </DialogProvider>
         </RemindersProvider>
       </ThemeProvider>
     </SafeAreaProvider>
