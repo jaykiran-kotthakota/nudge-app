@@ -61,3 +61,6 @@ export function googleAccount() {
   const user = getServices()?.auth.currentUser;
   return user && !user.isAnonymous ? { email: user.email, name: user.displayName, photo: user.photoURL } : null;
 }
+
+/** The current Firebase user (anonymous or Google), or null when cloud sync is off. */
+export const currentUser = () => getServices()?.auth.currentUser || null;

@@ -1,61 +1,38 @@
-import React, { useState } from 'react';
-import { View, Text, Pressable, ActivityIndicator } from 'react-native';
+import React from 'react';
+import { View, Text, Pressable, Image } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useNavigation } from '@react-navigation/native';
 import { useTheme } from '../theme/ThemeContext';
 import { useReminders } from '../data/RemindersContext';
-import { signInWithGoogle, signOutGoogle, googleAccount } from '../sync/googleAuth';
+import { currentUser } from '../sync/googleAuth';
+import { profileSummary } from '../core/profile';
 import { Card } from './ui';
-import { describeError } from '../utils/errors';
-import { useDialog } from './Dialog';
 
-
-const CANCELLED = new Set(['auth/popup-closed-by-user', 'auth/cancelled-popup-request', 'cancelled', '-5', '12501', 'SIGN_IN_CANCELLED']);
-
-/** Optional Google backup. Hidden entirely when cloud sync isn't available. */
+/** Settings → Account: who's signed in; opens the Profile screen. */
 export default function AccountCard() {
   const { colors, fonts } = useTheme();
-  const { cloud } = useReminders();
-  const dialog = useDialog();
-  const notify = (title, message) => dialog.notify({ title, message });
-  const confirmSignOut = () => dialog.confirm({ title: 'Sign out?', message: 'Your reminders stay safe in your Google account, but will be removed from this phone.', confirmLabel: 'Sign out', destructive: true });
-  const [busy, setBusy] = useState(false);
-  const [, rerender] = useState(0);
-  if (!cloud) return null;
-  const account = googleAccount();
-
-  const run = (fn) => async () => {
-    setBusy(true);
-    try {
-      const res = await fn();
-      if (res && res.linked === false && account == null) notify('Welcome back', 'Signed in to your existing Nudge account. Reminders from this device were merged in.');
-    } catch (e) {
-      if (!CANCELLED.has(String(e?.code))) notify(account ? 'Sign-out failed' : 'Sign-in failed', describeError(e, account ? 'Signing out' : 'Google sign-in'));
-    } finally {
-      setBusy(false);
-      rerender((n) => n + 1);
-    }
-  };
+  const navigation = useNavigation();
+  const { reminders, settings } = useReminders();
+  const p = profileSummary({ user: currentUser(), displayName: settings?.displayName, reminders });
 
   return (
-    <Card>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-        <Ionicons name={account ? 'cloud-done-outline' : 'cloud-outline'} size={22} color={account ? colors.success : colors.textMuted} />
-        <View style={{ flex: 1 }}>
-          <Text style={{ fontFamily: fonts.sansMedium, fontSize: 15, color: colors.text }}>
-            {account ? account.email : 'Back up & sync with Google'}
-          </Text>
-          <Text style={{ fontFamily: fonts.sans, fontSize: 13, color: colors.textMuted, marginTop: 2 }}>
-            {account ? 'Your reminders sync across your devices' : 'Optional. Keeps reminders if you change phones.'}
-          </Text>
-        </View>
-        {busy ? <ActivityIndicator color={colors.primary} /> : (
-          <Pressable onPress={run(account ? async () => ((await confirmSignOut()) ? signOutGoogle() : null) : signInWithGoogle)} hitSlop={8}>
-            <Text style={{ fontFamily: fonts.sansSemi, fontSize: 14, color: account ? colors.textMuted : colors.primary }}>
-              {account ? 'Sign out' : 'Sign in'}
+    <Pressable accessibilityRole="button" accessibilityLabel="Open profile" onPress={() => navigation.navigate('Profile')}>
+      <Card>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+          {p.photo ? <Image source={{ uri: p.photo }} style={{ width: 44, height: 44, borderRadius: 22 }} /> : (
+            <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: colors.primaryMuted, alignItems: 'center', justifyContent: 'center' }}>
+              <Text style={{ fontFamily: fonts.sansSemi, fontSize: 16, color: colors.primary }}>{p.initials}</Text>
+            </View>
+          )}
+          <View style={{ flex: 1 }}>
+            <Text style={{ fontFamily: fonts.sansSemi, fontSize: 16, color: colors.text }}>{p.name}</Text>
+            <Text style={{ fontFamily: fonts.sans, fontSize: 13, color: colors.textMuted, marginTop: 2 }}>
+              {p.method === 'google' ? p.email : 'Not signed in — tap to back up with Google'}
             </Text>
-          </Pressable>
-        )}
-      </View>
-    </Card>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+        </View>
+      </Card>
+    </Pressable>
   );
 }

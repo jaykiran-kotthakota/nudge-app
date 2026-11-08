@@ -46,6 +46,9 @@ export default function SettingsScreen({ navigation }) {
     <Screen>
       <Title eyebrow="Make it yours">Settings</Title>
 
+      <SectionLabel>Account</SectionLabel>
+      <AccountCard />
+
       <Card style={{ backgroundColor: colors.ink, borderColor: colors.ink }}>
         <Text style={{ fontFamily: fonts.sans, fontSize: 13, color: colors.onInk, opacity: 0.7 }}>Delivered on time · last 30 days</Text>
         <Text style={{ fontFamily: fonts.serif, fontSize: 40, color: colors.onInk, marginTop: 4 }}>
@@ -56,12 +59,6 @@ export default function SettingsScreen({ navigation }) {
         </Text>
       </Card>
 
-      {cloud ? (
-        <>
-          <SectionLabel>Account</SectionLabel>
-          <AccountCard />
-        </>
-      ) : null}
 
       <SectionLabel>Reliability</SectionLabel>
       <Card>

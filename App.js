@@ -17,6 +17,7 @@ import SettingsScreen from './src/screens/SettingsScreen';
 import AddScreen from './src/screens/AddScreen';
 import ReliabilityScreen from './src/screens/ReliabilityScreen';
 import HabitDetailScreen from './src/screens/HabitDetailScreen';
+import ProfileScreen from './src/screens/ProfileScreen';
 import { ThemeProvider, useTheme } from './src/theme/ThemeContext';
 import { fontAssets, fonts } from './src/theme/fonts';
 import PillTabBar from './src/components/PillTabBar';
@@ -171,6 +172,7 @@ function RootApp() {
           <Stack.Screen name="Add" component={AddScreen} options={{ presentation: 'modal' }} />
           <Stack.Screen name="Reliability" component={ReliabilityScreen} options={{ presentation: 'modal' }} />
           <Stack.Screen name="Habit" component={HabitDetailScreen} />
+          <Stack.Screen name="Profile" component={ProfileScreen} />
         </Stack.Navigator>
       </NavigationContainer>
     </View>
