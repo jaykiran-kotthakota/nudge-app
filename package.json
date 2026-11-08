@@ -47,7 +47,7 @@
     "ios": "expo run:ios",
     "web": "expo start --web",
     "test": "jest",
-    "test:rules": "firebase-tools emulators:exec --project nudge-rules-test --only firestore \"node --test tests/rules.test.mjs\""
+    "test:rules": "npx --yes firebase-tools@latest emulators:exec --project nudge-rules-test --only firestore \"node --test tests/rules.test.mjs\""
   },
   "private": true,
   "devDependencies": {

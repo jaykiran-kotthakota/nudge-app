@@ -48,3 +48,28 @@ test('owner can register a device; others cannot', async () => {
   await assertSucceeds(setDoc(doc(env.authenticatedContext('alice').firestore(), 'users/alice/devices/d1'), { platform: 'web', token: null }));
   await assertFails(setDoc(doc(env.authenticatedContext('mallory').firestore(), 'users/alice/devices/d1'), { platform: 'web', token: 't' }));
 });
+
+const note = (id, body = 'hello') => ({ id, body, pinned: false, archived: false, updatedAt: '2026-11-08T00:00:00.000Z' });
+
+test('Leaf: owner can write and read own note', async () => {
+  const db = env.authenticatedContext('alice').firestore();
+  await assertSucceeds(setDoc(doc(db, 'users/alice/notes/n1'), note('n1')));
+  await assertSucceeds(getDoc(doc(db, 'users/alice/notes/n1')));
+});
+
+test("Leaf: cannot read or write another user's notes", async () => {
+  const db = env.authenticatedContext('mallory').firestore();
+  await assertFails(setDoc(doc(db, 'users/alice/notes/n1'), note('n1')));
+  await assertFails(getDoc(doc(db, 'users/alice/notes/n1')));
+});
+
+test('Leaf: a note over the 900 KB sync limit is rejected (Firestore itself refuses docs over 1 MiB)', async () => {
+  const db = env.authenticatedContext('alice').firestore();
+  await assertFails(setDoc(doc(db, 'users/alice/notes/n1'), note('n1', 'x'.repeat(950_000))));
+});
+
+test('Leaf: notes cannot be deleted (tombstones only)', async () => {
+  await env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), 'users/alice/notes/n1'), note('n1')));
+  await assertFails(deleteDoc(doc(env.authenticatedContext('alice').firestore(), 'users/alice/notes/n1')));
+  await assertSucceeds(setDoc(doc(env.authenticatedContext('alice').firestore(), 'users/alice/notes/n1'), { id: 'n1', deleted: true, body: '', updatedAt: '2026-11-09T00:00:00.000Z' }));
+});

@@ -1,0 +1,158 @@
+{
+  "project_info": {
+    "project_number": "183095011801",
+    "project_id": "nudge-e8f56",
+    "storage_bucket": "nudge-e8f56.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:183095011801:android:8698c8f2a2563a9c6051c8",
+        "android_client_info": {
+          "package_name": "com.jaykiran.leaf"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "183095011801-9nng7orfmr480422rvtnthk9liojd0p1.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.jaykiran.leaf",
+            "certificate_hash": "e80f3ab634c6dac6054a3b1294a3e440fe4abd99"
+          }
+        },
+        {
+          "client_id": "183095011801-oho2givd5lsa1bthln1n49b7l34fhhia.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC5_hzgLjytDY4ITZtouXtsKAQZMhRsj_w"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "183095011801-oho2givd5lsa1bthln1n49b7l34fhhia.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:183095011801:android:9d74727bf5cf70366051c8",
+        "android_client_info": {
+          "package_name": "com.jaykiran.leaf.dev"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "183095011801-823kgpuroq2ebie5cjbsceq7vahac43e.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.jaykiran.leaf.dev",
+            "certificate_hash": "5e8f16062ea3cd2c4a0d547876baa6f38cabf625"
+          }
+        },
+        {
+          "client_id": "183095011801-oho2givd5lsa1bthln1n49b7l34fhhia.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC5_hzgLjytDY4ITZtouXtsKAQZMhRsj_w"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "183095011801-oho2givd5lsa1bthln1n49b7l34fhhia.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:183095011801:android:032ce1b1b34f22396051c8",
+        "android_client_info": {
+          "package_name": "com.jaykiran.nudge"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "183095011801-kglfrsrim0oeufdfrqi7couvv4ee6ll4.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.jaykiran.nudge",
+            "certificate_hash": "95f40a73c6feb76fa93eff7a0ad29bca07710326"
+          }
+        },
+        {
+          "client_id": "183095011801-oho2givd5lsa1bthln1n49b7l34fhhia.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC5_hzgLjytDY4ITZtouXtsKAQZMhRsj_w"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "183095011801-oho2givd5lsa1bthln1n49b7l34fhhia.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:183095011801:android:06212f86c851d5606051c8",
+        "android_client_info": {
+          "package_name": "com.jaykiran.nudge.dev"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "183095011801-jvhqema77vm0epgt6t5uvrd5t3ha2r86.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.jaykiran.nudge.dev",
+            "certificate_hash": "5e8f16062ea3cd2c4a0d547876baa6f38cabf625"
+          }
+        },
+        {
+          "client_id": "183095011801-oho2givd5lsa1bthln1n49b7l34fhhia.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC5_hzgLjytDY4ITZtouXtsKAQZMhRsj_w"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "183095011801-oho2givd5lsa1bthln1n49b7l34fhhia.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
