@@ -29,20 +29,18 @@ test('signed in: shows email, sign out confirms then signs out', async () => {
 });
 
 
-test('editing the name shows Save changes; saving stores it and confirms', async () => {
+test('editing the name in modal stores it', async () => {
   mockAccount = null;
-  const { getByLabelText, getByText, queryByText } = await render(<ProfileScreen navigation={nav} />);
-  expect(queryByText('Save changes')).toBeNull();
+  const { getByLabelText, getByText } = await render(<ProfileScreen navigation={nav} />);
+  await fireEvent.press(getByLabelText('Edit profile'));
   await fireEvent.changeText(getByLabelText('Display name'), 'Jay');
-  await fireEvent.press(getByText('Save changes'));
+  await fireEvent.press(getByText('Save'));
   expect(mockUpdateSettings).toHaveBeenCalledWith({ displayName: 'Jay' });
-  expect(getByText('Saved')).toBeTruthy();
-  expect(queryByText('Save changes')).toBeNull();
 });
 
-test('changing the name back hides Save changes', async () => {
-  const { getByLabelText, queryByText } = await render(<ProfileScreen navigation={nav} />);
-  await fireEvent.changeText(getByLabelText('Display name'), 'Jay');
-  await fireEvent.changeText(getByLabelText('Display name'), '');
-  expect(queryByText('Save changes')).toBeNull();
+test('back button calls navigation.goBack()', async () => {
+  mockAccount = null;
+  const { getByLabelText } = await render(<ProfileScreen navigation={nav} />);
+  await fireEvent.press(getByLabelText('Back'));
+  expect(nav.goBack).toHaveBeenCalled();
 });

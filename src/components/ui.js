@@ -69,10 +69,36 @@ export function Button({ label, onPress, disabled, variant = 'primary' }) {
   );
 }
 
+// Segmented control matching FinTrack styling
+export function Segmented({ options, value, onChange }) {
+  const { colors, fonts, isDarkMode } = useTheme();
+  return (
+    <View style={[styles.segTrack, { backgroundColor: colors.surfaceAlt }]}>
+      {options.map((o) => {
+        const active = o.value === value;
+        return (
+          <Pressable
+            key={o.value}
+            onPress={() => onChange(o.value)}
+            style={[styles.segItem, active && { backgroundColor: isDarkMode ? colors.border : colors.surface }]}
+          >
+            <Text style={[styles.segText, { fontFamily: active ? fonts.sansSemi : fonts.sans, color: active ? colors.text : colors.textMuted }]}>
+              {o.label}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   inner: { paddingHorizontal: 20, width: '100%', maxWidth: 720, marginHorizontal: 'auto' },
   sectionRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginTop: 24, marginBottom: 10 },
   card: { borderRadius: 18, borderWidth: 1, padding: 16, ...Platform.select({ web: { boxShadow: '0 1px 2px rgba(0,0,0,0.03)' }, default: {} }) },
   chip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999 },
   button: { borderRadius: 14, borderWidth: 1, paddingVertical: 14, paddingHorizontal: 18, alignItems: 'center' },
+  segTrack: { flexDirection: 'row', borderRadius: 14, padding: 4, marginTop: 4, marginBottom: 12 },
+  segItem: { flex: 1, paddingVertical: 10, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  segText: { fontSize: 14 },
 });
