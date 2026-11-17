@@ -63,6 +63,10 @@
       [
         "react-native-android-widget",
         {
+          "fonts": [
+            "./assets/fonts/Inter_400Regular.ttf",
+            "./assets/fonts/Inter_600SemiBold.ttf"
+          ],
           "widgets": [
             {
               "name": "NudgeToday",

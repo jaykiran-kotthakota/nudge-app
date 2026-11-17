@@ -16,6 +16,7 @@ import UpcomingScreen from './src/screens/UpcomingScreen';
 import HabitsScreen from './src/screens/HabitsScreen';
 import SettingsScreen from './src/screens/SettingsScreen';
 import AddScreen from './src/screens/AddScreen';
+import { linking } from './src/navigation/linking';
 import ReliabilityScreen from './src/screens/ReliabilityScreen';
 import HabitDetailScreen from './src/screens/HabitDetailScreen';
 import ProfileScreen from './src/screens/ProfileScreen';
@@ -180,7 +181,8 @@ function RootApp() {
 
   return (
     <View style={[styles.webContainer, { backgroundColor: colors.bg }]}>
-      <NavigationContainer ref={navRef} theme={navTheme} onReady={onReady}>
+      {/* Widget deep links (nudge://…) are native-only; web keeps its plain URLs. */}
+      <NavigationContainer ref={navRef} theme={navTheme} onReady={onReady} linking={Platform.OS === 'web' ? undefined : linking}>
         <StatusBar style={isDarkMode ? 'light' : 'dark'} />
         <Stack.Navigator key={user?.uid || 'signed-out'} screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
           {!user ? (

@@ -6,6 +6,7 @@ import { repo } from '../data/repo';
 import { deviceTz } from '../core/model';
 import { resync as resyncWith, handleAction as handleActionWith, recordDeliveries } from './engine';
 import { ACTIONS, CATEGORY, CHANNELS } from './constants';
+import { refreshWidgets } from '../widgets/refresh';
 
 export { adapter };
 const ctx = () => ({ repo, adapter, now: new Date(), zone: deviceTz() });
@@ -23,7 +24,11 @@ export const resync = () => enqueue(async () => {
   return resyncWith(ctx());
 });
 
-export const handleAction = (actionId, key) => enqueue(() => handleActionWith(actionId, key, ctx()));
+// Home-screen widgets show the same reminders, so redraw them after every action.
+export const handleAction = (actionId, key) => enqueue(async () => {
+  await handleActionWith(actionId, key, ctx());
+  await refreshWidgets().catch(() => {});
+});
 
 // The same response can arrive twice (background task, then cold-start replay); apply it once.
 const HANDLED_KEY = 'nudge.handled_responses';

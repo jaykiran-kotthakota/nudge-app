@@ -6,6 +6,7 @@ import { groupReminders, currentOccurrenceKey } from '../core/selectors';
 import { resync, handleAction, capability } from '../notify';
 import { startCloudSync, onSession } from '../sync';
 import { registerDevice } from '../sync/devices';
+import { refreshWidgets } from '../widgets/refresh';
 
 const RemindersContext = createContext(null);
 export const useReminders = () => useContext(RemindersContext);
@@ -30,7 +31,7 @@ export function RemindersProvider({ children }) {
   const [cloud, setCloud] = useState(null);
   useEffect(() => {
     const off = onSession(setCloud);
-    startCloudSync({ repo, onChange: () => refresh().then(resync) }).catch(() => {});
+    startCloudSync({ repo, onChange: () => refresh().then(resync).then(refreshWidgets) }).catch(() => {});
     return off;
   }, [refresh]);
 
@@ -55,6 +56,7 @@ export function RemindersProvider({ children }) {
   const after = useCallback(async () => {
     await resync();
     await refresh();
+    refreshWidgets().catch(() => {});
   }, [refresh]);
 
   const save = useCallback(async (fields) => {
