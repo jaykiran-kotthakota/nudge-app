@@ -1,14 +1,15 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useTheme } from '../theme/ThemeContext';
 import { useReminders } from '../data/RemindersContext';
 import { deviceTz } from '../core/model';
-import { habitHistory, habitStats } from '../core/habitStats';
+import { habitHistory, habitStats, habitMonth } from '../core/habitStats';
+import { localString } from '../core/time';
 import { describeRecurrence } from '../core/selectors';
 import { time12 } from '../components/WhenPicker';
-import { Screen, Card, Button } from '../components/ui';
+import { Screen, Card, Button, Segmented } from '../components/ui';
 
 const WEEKS = 12;
 const DAY_LETTERS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
@@ -69,10 +70,61 @@ function HistoryGrid({ history }) {
   );
 }
 
+/** Calendar month: done filled, missed outlined in danger, not scheduled on the track colour, future faint. */
+function MonthView({ habit, now, zone }) {
+  const { colors, fonts } = useTheme();
+  const current = localString(now, zone).slice(0, 7);
+  const start = (habit.dueLocal || current).slice(0, 7);
+  const [ym, setYm] = useState(current);
+  const [y, m] = ym.split('-').map(Number);
+  const month = habitMonth(habit, y, m - 1, now, zone);
+  const step = (n) => {
+    const d = new Date(Date.UTC(y, m - 1 + n, 1));
+    setYm(`${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`);
+  };
+  const canPrev = ym > start;
+  const canNext = ym < current;
+  const cellStyle = (d) => {
+    if (!d.day) return { backgroundColor: 'transparent' };
+    if (d.future) return { backgroundColor: colors.track, opacity: 0.4 };
+    if (d.done) return { backgroundColor: colors.primary };
+    if (d.scheduled) return { borderWidth: 1.5, borderColor: colors.danger };
+    return { backgroundColor: colors.track };
+  };
+  const arrow = (label, icon, enabled, n) => (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ disabled: !enabled }} disabled={!enabled} onPress={() => step(n)} hitSlop={12}>
+      <Ionicons name={icon} size={22} color={enabled ? colors.text : colors.textFaint} />
+    </Pressable>
+  );
+  return (
+    <View>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
+        {arrow('Previous month', 'chevron-back', canPrev, -1)}
+        <Text style={{ fontFamily: fonts.sansSemi, fontSize: 15, color: colors.text }}>{month.label}</Text>
+        {arrow('Next month', 'chevron-forward', canNext, 1)}
+      </View>
+      <View style={{ flexDirection: 'row', gap: 4, marginBottom: 4 }}>
+        {DAY_LETTERS.map((l, i) => <Text key={i} style={{ flex: 1, textAlign: 'center', fontFamily: fonts.sans, fontSize: 11, color: colors.textMuted }}>{l}</Text>)}
+      </View>
+      {month.weeks.map((w, wi) => (
+        <View key={wi} style={{ flexDirection: 'row', gap: 4, marginBottom: 4 }}>
+          {w.map((d, di) => (
+            <View key={di} style={[styles.monthCell, cellStyle(d)]}>
+              {d.day ? <Text style={{ fontFamily: fonts.sans, fontSize: 12, color: d.done ? colors.onPrimary : d.future ? colors.textFaint : colors.text }}>{Number(d.day.slice(8))}</Text> : null}
+            </View>
+          ))}
+        </View>
+      ))}
+      <Text style={{ fontFamily: fonts.sans, fontSize: 13, color: colors.textMuted, marginTop: 10 }}>{`${month.done} of ${month.scheduled} days · ${month.rate}%`}</Text>
+    </View>
+  );
+}
+
 export default function HabitDetailScreen({ navigation, route }) {
   const { colors, fonts } = useTheme();
   const { reminders, complete, now } = useReminders();
   const habit = reminders.find((r) => r.id === route.params.id);
+  const [layout, setLayout] = useState('weeks');
 
   const back = (
     <Pressable accessibilityLabel="Back" onPress={() => navigation.goBack()} hitSlop={12} style={{ marginBottom: 12 }}>
@@ -118,8 +170,17 @@ export default function HabitDetailScreen({ navigation, route }) {
         </Text>
       </Card>
 
-      <Text style={{ fontFamily: fonts.sansSemi, fontSize: 13, color: colors.textMuted, marginTop: 24, marginBottom: 8 }}>Last {WEEKS} weeks</Text>
-      <Card><HistoryGrid history={history} /></Card>
+      <View style={{ marginTop: 24, marginBottom: 8 }}>
+        <Segmented options={[{ value: 'weeks', label: `${WEEKS} weeks` }, { value: 'month', label: 'Month' }]} value={layout} onChange={setLayout} />
+      </View>
+      {layout === 'weeks' ? (
+        <>
+          <Text style={{ fontFamily: fonts.sansSemi, fontSize: 13, color: colors.textMuted, marginBottom: 8 }}>Last {WEEKS} weeks</Text>
+          <Card><HistoryGrid history={history} /></Card>
+        </>
+      ) : (
+        <Card><MonthView habit={habit} now={at} zone={zone} /></Card>
+      )}
 
       <View style={{ marginTop: 24, gap: 10 }}>
         {stats.doneToday ? (
@@ -141,6 +202,7 @@ export default function HabitDetailScreen({ navigation, route }) {
 
 const styles = StyleSheet.create({
   cell: { height: 18, borderRadius: 5 },
+  monthCell: { flex: 1, aspectRatio: 1, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
   legend: { flexDirection: 'row', flexWrap: 'wrap', gap: 14, marginTop: 14 },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   legendDot: { width: 12, height: 12, borderRadius: 3 },

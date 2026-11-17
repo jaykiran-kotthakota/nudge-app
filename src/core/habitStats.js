@@ -50,3 +50,36 @@ export function habitStats(r, now, zone) {
     doneToday: year[year.length - 1].done,
   };
 }
+
+const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+/**
+ * One calendar month for the habit page: Sunday-first weeks, padding days null.
+ * Days after today are `future` and never count toward scheduled/done/rate.
+ */
+export function habitMonth(r, year, month0, now, zone) {
+  const pad = (n) => String(n).padStart(2, '0');
+  const first = `${year}-${pad(month0 + 1)}-01`;
+  const daysInMonth = new Date(Date.UTC(year, month0 + 1, 0)).getUTCDate();
+  const last = `${year}-${pad(month0 + 1)}-${pad(daysInMonth)}`;
+  const today = dayOf(now, zone);
+  const sched = scheduledDays(r, first, last, zone);
+  const doneDays = new Set((r.completions || []).map((c) => dayOf(new Date(c), zone)));
+
+  const cells = Array(new Date(`${first}T12:00:00Z`).getUTCDay()).fill(null).map(() => ({ day: null, scheduled: false, done: false, future: false }));
+  let scheduled = 0;
+  let done = 0;
+  for (let i = 0; i < daysInMonth; i++) {
+    const day = shift(first, i);
+    const cell = { day, scheduled: sched.has(day), done: doneDays.has(day), future: day > today };
+    if (!cell.future && cell.scheduled) {
+      scheduled++;
+      if (cell.done) done++;
+    }
+    cells.push(cell);
+  }
+  while (cells.length % 7) cells.push({ day: null, scheduled: false, done: false, future: false });
+  const weeks = [];
+  for (let i = 0; i < cells.length; i += 7) weeks.push(cells.slice(i, i + 7));
+  return { label: `${MONTH_NAMES[month0]} ${year}`, weeks, done, scheduled, rate: scheduled ? Math.round((done / scheduled) * 100) : 0 };
+}
