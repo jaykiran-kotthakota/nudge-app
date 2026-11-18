@@ -53,7 +53,7 @@
   },
   "private": true,
   "devDependencies": {
-    "@firebase/rules-unit-testing": "^6.0.0",
+    "@firebase/rules-unit-testing": "3.0.4",
     "@testing-library/react-native": "^14.1.0"
   },
   "jest": {
