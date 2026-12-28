@@ -7,20 +7,24 @@ import { BACKGROUND_NOTIFICATION, BACKGROUND_RESYNC } from './constants';
 import { resync, handleResponse } from './index';
 
 if (Platform.OS !== 'web') {
-  // Periodic refill of the OS queue (iOS 60-cap) and recovery after reboot/OS purges.
-  TaskManager.defineTask(BACKGROUND_RESYNC, async () => {
-    try {
-      await resync();
-      return BackgroundTask.BackgroundTaskResult.Success;
-    } catch {
-      return BackgroundTask.BackgroundTaskResult.Failed;
-    }
-  });
+  try {
+    // Periodic refill of the OS queue (iOS 60-cap) and recovery after reboot/OS purges.
+    TaskManager.defineTask(BACKGROUND_RESYNC, async () => {
+      try {
+        await resync();
+        return BackgroundTask.BackgroundTaskResult.Success;
+      } catch {
+        return BackgroundTask.BackgroundTaskResult.Failed;
+      }
+    });
 
-  // Action buttons (Done / Snooze) tapped while the app isn't in the foreground.
-  TaskManager.defineTask(BACKGROUND_NOTIFICATION, async ({ data }) => {
-    if (data?.actionIdentifier) await handleResponse(data);
-  });
+    // Action buttons (Done / Snooze) tapped while the app isn't in the foreground.
+    TaskManager.defineTask(BACKGROUND_NOTIFICATION, async ({ data }) => {
+      if (data?.actionIdentifier) await handleResponse(data);
+    });
+  } catch (e) {
+    console.warn('background task definition failed', e);
+  }
 }
 
 export async function registerBackgroundTasks() {

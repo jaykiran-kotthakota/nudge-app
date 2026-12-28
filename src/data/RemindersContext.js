@@ -31,7 +31,7 @@ export function RemindersProvider({ children }) {
   const [cloud, setCloud] = useState(null);
   useEffect(() => {
     const off = onSession(setCloud);
-    startCloudSync({ repo, onChange: () => refresh().then(resync).then(refreshWidgets) }).catch(() => {});
+    startCloudSync({ repo, onChange: () => refresh().then(resync).then(refreshWidgets).catch(() => {}) }).catch(() => {});
     return off;
   }, [refresh]);
 
@@ -42,9 +42,9 @@ export function RemindersProvider({ children }) {
 
   // Every foreground: reload, refill the OS queue, and re-check reliability (settings may have changed).
   useEffect(() => {
-    refresh().then(resync);
+    refresh().then(resync).catch((e) => console.warn('initial resync failed', e));
     const sub = AppState.addEventListener('change', (s) => {
-      if (s === 'active') refresh().then(resync);
+      if (s === 'active') refresh().then(resync).catch((e) => console.warn('foreground resync failed', e));
     });
     const tick = setInterval(() => setNow(new Date()), 60000);
     return () => {

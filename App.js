@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { View, Platform, StyleSheet, useWindowDimensions, Pressable, Text } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { NavigationContainer, DefaultTheme, createNavigationContainerRef } from '@react-navigation/native';
@@ -28,6 +28,7 @@ import { fontAssets, fonts } from './src/theme/fonts';
 import PillTabBar from './src/components/PillTabBar';
 import { UpdateProvider } from './src/components/UpdateProvider';
 import { DialogProvider } from './src/components/Dialog';
+import ErrorBoundary from './src/components/ErrorBoundary';
 import { RemindersProvider, useReminders } from './src/data/RemindersContext';
 import { initNotifications, handleResponse } from './src/notify';
 import { registerBackgroundTasks } from './src/notify/background';
@@ -58,15 +59,26 @@ function useNotificationRouting(refresh) {
     if (Platform.OS === 'web') return undefined;
     const openAdd = () => navRef.isReady() && navRef.navigate('Add');
     const route = async (response) => {
-      await handleResponse(response, { onOpenAdd: openAdd });
-      refresh();
+      try {
+        await handleResponse(response, { onOpenAdd: openAdd });
+        await refresh();
+      } catch (e) {
+        console.warn('notification route failed', e);
+      }
     };
-    initNotifications().then(registerBackgroundTasks);
-    Notifications.getLastNotificationResponseAsync().then((r) => {
-      if (r) route(r).then(() => Notifications.clearLastNotificationResponseAsync());
-    });
-    const sub = Notifications.addNotificationResponseReceivedListener(route);
-    return () => sub.remove();
+    initNotifications()
+      .then(registerBackgroundTasks)
+      .catch((e) => console.warn('notification setup failed', e));
+    Notifications.getLastNotificationResponseAsync()
+      .then((r) => (r ? route(r).then(() => Notifications.clearLastNotificationResponseAsync()) : null))
+      .catch((e) => console.warn('last notification replay failed', e));
+    let sub;
+    try {
+      sub = Notifications.addNotificationResponseReceivedListener(route);
+    } catch (e) {
+      console.warn('notification listener failed', e);
+    }
+    return () => sub?.remove?.();
   }, [refresh]);
 }
 
@@ -100,10 +112,19 @@ const MobileBottomTabs = ({ state, navigation }) => (
 const WebSidebar = ({ state, navigation }) => {
   const { colors } = useTheme();
   const onPress = useTabPress(state, navigation);
+  const ts = useMemo(() => StyleSheet.create({
+    sidebar: { backgroundColor: colors.bg, borderRightColor: colors.border },
+    title: { color: colors.text },
+    activeLink: { backgroundColor: colors.surface, borderColor: colors.border },
+    activeText: { color: colors.text, fontFamily: fonts.sansSemi },
+    idleText: { color: colors.textMuted, fontFamily: fonts.sans },
+    addBtn: { backgroundColor: colors.primary },
+    addText: { color: colors.onPrimary },
+  }), [colors]);
 
   return (
-    <View style={[styles.sidebar, { backgroundColor: colors.bg, borderRightColor: colors.border }]}>
-      <Text style={[styles.sidebarTitle, { color: colors.text }]}>Nudge</Text>
+    <View style={[styles.sidebar, ts.sidebar]}>
+      <Text style={[styles.sidebarTitle, ts.title]}>Nudge</Text>
       {state.routes.map((route, index) => {
         const isFocused = state.index === index;
         const tab = TABS[route.name];
@@ -111,18 +132,18 @@ const WebSidebar = ({ state, navigation }) => {
           <Pressable
             key={route.key}
             onPress={() => onPress(route, index)}
-            style={[styles.sidebarLink, isFocused && { backgroundColor: colors.surface, borderColor: colors.border }]}
+            style={[styles.sidebarLink, isFocused && ts.activeLink]}
           >
             <Ionicons name={isFocused ? tab.active : tab.inactive} size={20} color={isFocused ? colors.text : colors.textMuted} />
-            <Text style={[styles.sidebarLinkText, { color: isFocused ? colors.text : colors.textMuted, fontFamily: isFocused ? fonts.sansSemi : fonts.sans }]}>
+            <Text style={[styles.sidebarLinkText, isFocused ? ts.activeText : ts.idleText]}>
               {tab.label}
             </Text>
           </Pressable>
         );
       })}
-      <Pressable onPress={() => openAdd(state, navigation)} style={[styles.sidebarAdd, { backgroundColor: colors.primary }]}>
+      <Pressable onPress={() => openAdd(state, navigation)} style={[styles.sidebarAdd, ts.addBtn]}>
         <Ionicons name="add" size={20} color={colors.onPrimary} />
-        <Text style={[styles.sidebarAddText, { color: colors.onPrimary }]}>New reminder</Text>
+        <Text style={[styles.sidebarAddText, ts.addText]}>New reminder</Text>
       </Pressable>
     </View>
   );
@@ -132,11 +153,15 @@ function MainTabs() {
   const { width } = useWindowDimensions();
   const isWebWide = Platform.OS === 'web' && width > 768;
   const { colors } = useTheme();
+  const screenOpts = useMemo(() => ({
+    headerShown: false,
+    sceneStyle: { backgroundColor: colors.bg, marginLeft: isWebWide ? 250 : 0 },
+  }), [colors.bg, isWebWide]);
 
   return (
     <Tab.Navigator
       tabBar={(props) => (isWebWide ? <WebSidebar {...props} /> : <MobileBottomTabs {...props} />)}
-      screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: colors.bg, marginLeft: isWebWide ? 250 : 0 } }}
+      screenOptions={screenOpts}
     >
       <Tab.Screen name="Today" component={TodayScreen} />
       <Tab.Screen name="Upcoming" component={UpcomingScreen} />
@@ -147,44 +172,71 @@ function MainTabs() {
 }
 
 function RootApp() {
-  const [fontsLoaded] = useFonts(fontAssets);
+  const [fontsLoaded, fontError] = useFonts(fontAssets);
   const { colors, isDarkMode } = useTheme();
   const { refresh } = useReminders();
   useNotificationRouting(refresh);
   const [user, setUser] = useState(undefined);
+  const ts = useMemo(() => StyleSheet.create({
+    bg: { backgroundColor: colors.bg },
+  }), [colors.bg]);
 
   useEffect(() => {
-    const s = getServices();
-    if (!s) {
-      setUser(null);
-      return;
+    let settled = false;
+    const settle = (u) => {
+      settled = true;
+      setUser(u);
+    };
+    const fallbackTimer = setTimeout(() => {
+      if (!settled) setUser((cur) => (cur === undefined ? null : cur));
+    }, 3000);
+    let off;
+    try {
+      const s = getServices();
+      if (!s) {
+        settle(null);
+      } else {
+        off = onAuthStateChanged(s.auth, settle, () => settle(null));
+      }
+    } catch {
+      settle(null);
     }
-    const off = onAuthStateChanged(s.auth, (u) => setUser(u));
-    return off;
+    return () => {
+      clearTimeout(fallbackTimer);
+      off?.();
+    };
   }, []);
 
   // First launch: walk through permissions + battery settings before the first reminder is due.
   const onReady = async () => {
-    if (!user || await AsyncStorage.getItem(FIRST_RUN_KEY)) return;
-    await AsyncStorage.setItem(FIRST_RUN_KEY, '1');
-    navRef.navigate('Reliability');
+    try {
+      if (!user || await AsyncStorage.getItem(FIRST_RUN_KEY)) return;
+      await AsyncStorage.setItem(FIRST_RUN_KEY, '1');
+      if (navRef.isReady()) navRef.navigate('Reliability');
+    } catch (e) {
+      console.warn('first-run setup skipped', e);
+    }
   };
 
   const navTheme = {
     ...DefaultTheme,
     colors: { ...DefaultTheme.colors, background: colors.bg, card: colors.surface, primary: colors.primary, text: colors.text, border: colors.border },
   };
+  const stackOpts = useMemo(() => ({
+    headerShown: false,
+    contentStyle: { backgroundColor: colors.bg },
+  }), [colors.bg]);
 
-  if (!fontsLoaded || user === undefined) {
-    return <View style={{ flex: 1, backgroundColor: colors.bg }} />;
+  if ((!fontsLoaded && !fontError) || user === undefined) {
+    return <View style={[styles.webContainer, ts.bg]} />;
   }
 
   return (
-    <View style={[styles.webContainer, { backgroundColor: colors.bg }]}>
-      {/* Widget deep links (nudge://…) are native-only; web keeps its plain URLs. */}
-      <NavigationContainer ref={navRef} theme={navTheme} onReady={onReady} linking={Platform.OS === 'web' ? undefined : linking}>
+    <View style={[styles.webContainer, ts.bg]}>
+      {/* Widget deep links (nudge://…) apply once signed in on native; web keeps its plain URLs. */}
+      <NavigationContainer ref={navRef} theme={navTheme} onReady={onReady} linking={Platform.OS !== 'web' && user ? linking : undefined}>
         <StatusBar style={isDarkMode ? 'light' : 'dark'} />
-        <Stack.Navigator key={user?.uid || 'signed-out'} screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
+        <Stack.Navigator key={user?.uid || 'signed-out'} screenOptions={stackOpts}>
           {!user ? (
             <>
               <Stack.Screen name="Welcome" component={WelcomeScreen} />
@@ -207,17 +259,19 @@ function RootApp() {
 
 export default function App() {
   return (
-    <SafeAreaProvider>
-      <ThemeProvider>
-        <RemindersProvider>
-          <DialogProvider>
-            <UpdateProvider appKey="nudge">
-              <RootApp />
-            </UpdateProvider>
-          </DialogProvider>
-        </RemindersProvider>
-      </ThemeProvider>
-    </SafeAreaProvider>
+    <ErrorBoundary>
+      <SafeAreaProvider>
+        <ThemeProvider>
+          <RemindersProvider>
+            <DialogProvider>
+              <UpdateProvider appKey="nudge">
+                <RootApp />
+              </UpdateProvider>
+            </DialogProvider>
+          </RemindersProvider>
+        </ThemeProvider>
+      </SafeAreaProvider>
+    </ErrorBoundary>
   );
 }
 

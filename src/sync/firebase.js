@@ -14,30 +14,49 @@ export function getServices() {
   if (services) return services;
   const config = firebaseConfig();
   if (!config) return null;
-  const app = getApps()[0] || initializeApp(config);
-  let auth;
   try {
-    auth = Platform.OS === 'web'
-      ? initializeAuth(app, { persistence: browserLocalPersistence, popupRedirectResolver: browserPopupRedirectResolver })
-      : initializeAuth(app, { persistence: FirebaseAuth.getReactNativePersistence(AsyncStorage) });
-  } catch {
-    auth = getAuth(app); // already initialised (fast refresh)
+    const app = getApps()[0] || initializeApp(config);
+    let auth;
+    try {
+      auth = Platform.OS === 'web'
+        ? initializeAuth(app, { persistence: browserLocalPersistence, popupRedirectResolver: browserPopupRedirectResolver })
+        : initializeAuth(app, { persistence: FirebaseAuth.getReactNativePersistence?.(AsyncStorage) });
+    } catch {
+      auth = getAuth(app); // already initialised (fast refresh)
+    }
+    let db;
+    try {
+      const fsOpts = Platform.OS === 'web'
+        ? { ignoreUndefinedProperties: true }
+        : { ignoreUndefinedProperties: true, experimentalForceLongPolling: true };
+      db = initializeFirestore(app, fsOpts);
+    } catch {
+      db = getFirestore(app);
+    }
+    services = { app, auth, db };
+    return services;
+  } catch (e) {
+    console.warn('firebase init failed, staying local', e?.code || e);
+    return null;
   }
-  let db;
-  try {
-    db = initializeFirestore(app, { ignoreUndefinedProperties: true });
-  } catch {
-    db = getFirestore(app);
-  }
-  services = { app, auth, db };
-  return services;
 }
 
 const firstAuthState = (auth) => new Promise((resolve) => {
-  const off = onAuthStateChanged(auth, (u) => {
+  let done = false;
+  let off = () => {};
+  const finish = (u) => {
+    if (done) return;
+    done = true;
+    clearTimeout(timer);
     off();
     resolve(u);
-  });
+  };
+  const timer = setTimeout(() => finish(null), 3000);
+  try {
+    off = onAuthStateChanged(auth, finish, () => finish(null));
+  } catch {
+    finish(null);
+  }
 });
 
 /**
